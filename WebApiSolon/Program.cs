@@ -13,17 +13,19 @@ using WebApiSolon.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // در حالت توسعه می‌توان با UseInMemoryDatabase=true بدون SQL Server کار کرد
+// (مقدار در appsettings.Development.json برابر true است؛ داده نمونه هم با
+// DevDataSeeder به‌صورت خودکار ساخته می‌شود.)
 var useInMemory = builder.Configuration.GetValue<bool>("UseInMemoryDatabase");
 builder.Services.AddDbContext<DatabaseContext>(options =>
 {
-    //if (useInMemory)
-    //{
-    //    options.UseInMemoryDatabase("SolonSalonDev");
-    //}
-    //else
-    //{
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
-    //}
+    if (useInMemory)
+    {
+        options.UseInMemoryDatabase("SolonSalonDev");
+    }
+    else
+    {
+        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+    }
 });
 
 // ثبت سرویس‌های اختصاصی احراز هویت و ذخیره‌سازی فایل
