@@ -25,7 +25,14 @@
                     <div class="single-service-banner" style="background-image:url('@activeSvc.HeroImage')">
                         <div class="banner-glass">
                             <span>تعرفه پایه از: @activeSvc.FromPrice.ToString("#,0") تومان</span>
-                            <a class="btn-solon red" href="@($"reserve?service={activeSvc.Slug}")">رزرو وقت در این لاین</a>
+                            @if (Inactive(activeSvc.Title))
+                            {
+                                <span class="btn-solon red svc-off-btn" aria-disabled="true">غیرفعال — رزرو ندارد</span>
+                            }
+                            else
+                            {
+                                <a class="btn-solon red" href="@($"reserve?service={activeSvc.Slug}")">رزرو وقت در این لاین</a>
+                            }
                         </div>
                     </div>
                 </div>
@@ -38,6 +45,10 @@
                             <div class="work-showcase-img">
                                 <img src="@work.Image" alt="@work.Title" width="340" height="340" loading="lazy" decoding="async" />
                                 <span class="work-price-chip">@work.Price.ToString("#,0") تومان</span>
+                                @if (Inactive(PortfolioCatalog.ServiceBySlug(work.ServiceSlug)?.Title))
+                                {
+                                    <span class="svc-off-badge">غیرفعال</span>
+                                }
                             </div>
                             <div class="work-showcase-content">
                                 <h4>@work.Title</h4>
@@ -46,7 +57,14 @@
                                     <span>👩‍🎨 @work.Personal</span>
                                     <span>⏱ @work.DurationMinutes دقیقه</span>
                                 </div>
-                                <a class="btn-solon full-width" href="@($"reserve?work={work.Tc}")">رزرو این خدمت</a>
+                                @if (Inactive(PortfolioCatalog.ServiceBySlug(work.ServiceSlug)?.Title))
+                                {
+                                    <span class="btn-solon full-width svc-off-btn" aria-disabled="true">غیرفعال — رزرو ندارد</span>
+                                }
+                                else
+                                {
+                                    <a class="btn-solon full-width" href="@($"reserve?work={work.Tc}")">رزرو این خدمت</a>
+                                }
                             </div>
                         </div>
                     }
@@ -72,6 +90,10 @@
                     {
                         <div class="service-page-card modern">
                             <img src="@s.HeroImage" alt="@s.Title" width="330" height="420" loading="lazy" decoding="async" />
+                            @if (Inactive(s.Title))
+                            {
+                                <span class="svc-off-badge">غیرفعال</span>
+                            }
                             <div class="service-page-card-body">
                                 <h3>@s.Title</h3>
                                 <p>@s.Intro</p>
@@ -80,7 +102,14 @@
                                     <span class="work-count">@PortfolioCatalog.ByService(s.Slug).Count نمونه‌کار</span>
                                 </div>
                                 <div class="service-card-btn-group">
-                                    <a class="btn-solon red sm" href="@($"reserve?service={s.Slug}")">رزرو وقت</a>
+                                    @if (Inactive(s.Title))
+                                    {
+                                        <span class="btn-solon red sm svc-off-btn" aria-disabled="true">غیرفعال</span>
+                                    }
+                                    else
+                                    {
+                                        <a class="btn-solon red sm" href="@($"reserve?service={s.Slug}")">رزرو وقت</a>
+                                    }
                                     <a class="btn-solon ghost sm" href="@($"services/{s.Slug}")">مشاهده جزئیات لاین</a>
                                 </div>
                             </div>
@@ -97,9 +126,18 @@
     private string _activeLineSlug = "nail";
     private string _activeFilter = "all";
     private SeoMetadata _seo = new();
+    private HashSet<string> _inactiveNames = new();
+    private bool Inactive(string? name) => ServiceBookability.IsInactive(_inactiveNames, name);
 
     protected override async Task OnInitializedAsync()
     {
+        try
+        {
+            // وضعیت بازه‌ی غیرفعال‌سازی موقت خدمات (فهرست خدمات سالن)
+            _inactiveNames = ServiceBookability.InactiveNames(await Store.AllAsync<Tbl_SalonSerice>());
+        }
+        catch { _inactiveNames = new(); }
+
         _seo = Seo.GetGeneralPageSeo(
             "خدمات تخصصی سالن زیبایی حدیث",
             "معرفی و لیست کامل لاین‌های تخصصی آرایشی و زیبایی سالن حدیث شامل ناخن، رنگ و مو، میکاپ، فیشال و مژه.",

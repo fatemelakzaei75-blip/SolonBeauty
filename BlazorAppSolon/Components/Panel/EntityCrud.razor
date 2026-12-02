@@ -56,7 +56,14 @@
                             </td>
                         }
                         <td data-label="وضعیت">
-                            <span class="badge @(item.IsActive ? "ok" : "off")">@(item.IsActive ? "فعال" : "غیرفعال")</span>
+                            @if (IsTemporarilyInactive(item))
+                            {
+                                <span class="badge off">غیرفعال</span>
+                            }
+                            else
+                            {
+                                <span class="badge @(item.IsActive ? "ok" : "off")">@(item.IsActive ? "فعال" : "غیرفعال")</span>
+                            }
                         </td>
                         <td data-label="تاریخ ثبت">@PersianDateHelper.ToShamsi(item.RegisterData)</td>
                         <td class="row-actions" data-label="عملیات">
@@ -352,6 +359,14 @@
     {
         if (_editing is null) return;
 
+        // اعتبارسنجی بازه‌ی غیرفعال‌سازی (هر دو تاریخ یا هیچ؛ شروع پیش از پایان)
+        var windowError = ValidateWindowPair();
+        if (windowError is not null)
+        {
+            _message = windowError;
+            return;
+        }
+
         // اطمینان از مقداردهی سالن جاری
         SetEntityPropertyIfExists(_editing, "SalonTC", _currentSalonTc);
         SetEntityPropertyIfExists(_editing, "TC_Salon", _currentSalonTc);
@@ -373,6 +388,34 @@
     }
 
     private void Cancel() { _editing = null; }
+
+    /// <summary>آیا رکورد در بازه‌ی غیرفعال‌سازی موقت است؟ (موجودیت‌های دارای InactiveFrom/InactiveUntil)</summary>
+    private static bool IsTemporarilyInactive(TEntity item)
+    {
+        var t = typeof(TEntity);
+        var fp = t.GetProperty("InactiveFrom");
+        var up = t.GetProperty("InactiveUntil");
+        if (fp is null || up is null) return false;
+        var f = fp.GetValue(item) as DateTime?;
+        var u = up.GetValue(item) as DateTime?;
+        return DataLayer.Entity.ServiceWindow.IsInInactiveWindow(f, u);
+    }
+
+    /// <summary>اعتبارسنجی بازه‌ی غیرفعال‌سازی: هر دو تاریخ یا هیچ؛ تاریخ شروع پیش از پایان</summary>
+    private string? ValidateWindowPair()
+    {
+        var t = typeof(TEntity);
+        var fp = t.GetProperty("InactiveFrom");
+        var up = t.GetProperty("InactiveUntil");
+        if (fp is null || up is null || _editing is null) return null;
+        var f = fp.GetValue(_editing) as DateTime?;
+        var u = up.GetValue(_editing) as DateTime?;
+        if (f is null ^ u is null)
+            return "بازه‌ی غیرفعال‌سازی: هر دو تاریخ «از» و «تا» را وارد کنید یا هر دو را پاک کنید (لغو بازه).";
+        if (f is not null && u is not null && f > u)
+            return "تاریخ شروع بازه‌ی غیرفعالی نمی‌تواند بعد از تاریخ پایان آن باشد.";
+        return null;
+    }
 
     private RenderFragment RenderInput(PropertyInfo p) => builder =>
     {
@@ -465,12 +508,34 @@
         // ۱۱. فیلدهای تاریخ — استفاده انحصاری از دیت‌پیکر شمسی (PersianDatePicker)
         if (type == typeof(DateTime))
         {
+            var isNullable = Nullable.GetUnderlyingType(p.PropertyType) is not null;
             var dt = (DateTime)(value ?? DateTime.Today);
-            builder.OpenComponent<BlazorAppSolon.Components.PersianDatePicker>(0);
-            builder.AddAttribute(1, "Value", dt);
-            builder.AddAttribute(2, "DisablePast", false);
-            builder.AddAttribute(3, "ValueChanged", EventCallback.Factory.Create<DateTime>(this, d => p.SetValue(_editing, d)));
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "style", "display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;");
+            builder.OpenComponent<BlazorAppSolon.Components.PersianDatePicker>(2);
+            builder.AddAttribute(3, "Value", dt);
+            builder.AddAttribute(4, "DisablePast", false);
+            builder.AddAttribute(5, "ValueChanged", EventCallback.Factory.Create<DateTime>(this, d => p.SetValue(_editing, d)));
             builder.CloseComponent();
+            if (isNullable)
+            {
+                if (value is null)
+                {
+                    builder.OpenElement(6, "span");
+                    builder.AddAttribute(7, "style", "font-size:.78rem;color:#8a7a5f;white-space:nowrap;");
+                    builder.AddContent(8, "— بدون بازه —");
+                    builder.CloseElement();
+                }
+                builder.OpenElement(9, "button");
+                builder.AddAttribute(10, "type", "button");
+                builder.AddAttribute(11, "class", "mini");
+                builder.AddAttribute(12, "style", "background:#ECE5DC;color:#666;border:none;cursor:pointer;padding:4px 9px;border-radius:6px;white-space:nowrap;");
+                builder.AddAttribute(13, "title", "پاک کردن تاریخ (لغو بازه)");
+                builder.AddAttribute(14, "onclick", EventCallback.Factory.Create(this, () => { p.SetValue(_editing, null); StateHasChanged(); }));
+                builder.AddContent(15, "✕ پاک");
+                builder.CloseElement();
+            }
+            builder.CloseElement();
             return;
         }
 

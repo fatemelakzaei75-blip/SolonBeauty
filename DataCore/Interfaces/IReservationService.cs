@@ -36,6 +36,13 @@ public interface IReservationService
 
     List<Tbl_Reservation> GetByDate(DateTime date);
 
+    /// <summary>
+    /// بررسی قابل رزرو بودن خدمت در لحظه‌ی جاری.
+    /// تطبیق با آیتم «فهرست خدمات سالن»: ابتدا با ServiceTC، سپس با نام (حذف فاصله‌ی اضافی/تفاوت حروف کوچک و بزرگ).
+    /// اگر خدمت در فهرست مدیریت‌شده نباشد، قابل رزرو فرض می‌شود.
+    /// </summary>
+    (bool IsBookable, string? RejectMessage) CheckServiceBookability(Guid serviceTc, string? serviceName);
+
     Tbl_Reservation? AddReservation(Tbl_Reservation reservation);
 
     Task<ReservationViewModel?> CreateReservationFromDtoAsync(ReservationCreateDto dto, CancellationToken ct = default);

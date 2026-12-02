@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace DataLayer.Entity
 {
-    public class Tbl_SalonSerice:Tbl_BaseEntity
+    public class Tbl_SalonSerice : Tbl_BaseEntity, IValidatableObject
     {
         [Display(Name = "سالن زیبایی")]
         [Required(ErrorMessage = "انتخاب سالن الزامی است")]
@@ -31,5 +31,37 @@ namespace DataLayer.Entity
         public bool Main { get; set; }
         [Display(Name = "نمونه کار")]
         public string? PortfolioSample { get; set; }
+
+        /// <summary>شروع بازه‌ی غیرفعال‌سازی موقت (خالی = بدون بازه)</summary>
+        [Display(Name = "غیرفعال از تاریخ")]
+        public DateTime? InactiveFrom { get; set; }
+
+        /// <summary>پایان بازه‌ی غیرفعال‌سازی موقت (خالی = بدون بازه)</summary>
+        [Display(Name = "غیرفعال تا تاریخ")]
+        public DateTime? InactiveUntil { get; set; }
+
+        /// <summary>آیا خدمت هم‌اکنون در بازه‌ی غیرفعال موقت است؟ (نمایشی — در دیتابیس ذخیره نمی‌شود)</summary>
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public bool IsTemporarilyInactive => ServiceWindow.IsInInactiveWindow(InactiveFrom, InactiveUntil);
+
+        /// <summary>آیا خدمت هم‌اکنون قابل رزرو است؟ (فعال و خارج از بازه‌ی غیرفعال موقت)</summary>
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public bool IsBookableNow => IsActive && !IsTemporarilyInactive;
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (InactiveFrom is null ^ InactiveUntil is null)
+            {
+                yield return new ValidationResult(
+                    "بازه‌ی غیرفعال‌سازی باید هر دو تاریخ «از» و «تا» را داشته باشد یا هر دو خالی بگذارید.",
+                    new[] { nameof(InactiveFrom), nameof(InactiveUntil) });
+            }
+            else if (InactiveFrom is not null && InactiveUntil is not null && InactiveFrom > InactiveUntil)
+            {
+                yield return new ValidationResult(
+                    "تاریخ شروع بازه‌ی غیرفعالی نمی‌تواند بعد از تاریخ پایان آن باشد.",
+                    new[] { nameof(InactiveFrom), nameof(InactiveUntil) });
+            }
+        }
     }
 }

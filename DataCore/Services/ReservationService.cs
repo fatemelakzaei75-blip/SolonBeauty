@@ -137,10 +137,51 @@ public class ReservationService : BaseRepository<Tbl_Reservation>, IReservationS
             .ToList();
     }
 
+    /// <summary>
+    /// بررسی قابل رزرو بودن خدمت در لحظه‌ی جاری (بازه‌ی غیرفعال‌سازی موقت + وضعیت فعال).
+    /// تطبیق با آیتم «فهرست خدمات سالن»: ابتدا ServiceTC، سپس نام خدمت.
+    /// </summary>
+    public (bool IsBookable, string? RejectMessage) CheckServiceBookability(Guid serviceTc, string? serviceName)
+    {
+        try
+        {
+            var candidates = Db.Tbl_SalonSerice.Where(s => !s.IsDelete);
+            Tbl_SalonSerice? match = null;
+
+            if (serviceTc != Guid.Empty)
+            {
+                match = candidates.FirstOrDefault(s => s.Tc == serviceTc);
+            }
+
+            if (match is null && !string.IsNullOrWhiteSpace(serviceName))
+            {
+                var name = serviceName.Trim();
+                match = candidates.AsEnumerable().FirstOrDefault(s =>
+                    string.Equals((s.ServiceName ?? string.Empty).Trim(), name, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (match is null) return (true, null); // خدمت در فهرست مدیریت‌شده نیست
+
+            if (match.IsTemporarilyInactive)
+                return (false, "این خدمت موقتاً غیرفعال است و در حال حاضر قابل رزرو نیست.");
+            if (!match.IsActive)
+                return (false, "این خدمت غیرفعال است و قابل رزرو نیست.");
+            return (true, null);
+        }
+        catch
+        {
+            // در صورت خطا در بررسی، مسیر رزرو را نمی‌بندیم
+            return (true, null);
+        }
+    }
+
     public Tbl_Reservation? AddReservation(Tbl_Reservation reservation)
     {
         try
         {
+            // نگهبان غیرفعال‌سازی موقت: خدمت غیرفعال قابل رزرو نیست
+            if (!CheckServiceBookability(reservation.ServiceTC, reservation.ServiceName).IsBookable) return null;
+
             reservation.MobileNumber = NormalizeDigits(reservation.MobileNumber);
 
             if (reservation.CustomerTC == Guid.Empty)
@@ -196,6 +237,9 @@ public class ReservationService : BaseRepository<Tbl_Reservation>, IReservationS
 
     public async Task<ReservationViewModel?> CreateReservationFromDtoAsync(ReservationCreateDto dto, CancellationToken ct = default)
     {
+        // نگهبان غیرفعال‌سازی موقت: خدمت غیرفعال قابل رزرو نیست
+        if (!CheckServiceBookability(dto.ServiceTC, null).IsBookable) return null;
+
         var normalizedMobile = NormalizeDigits(dto.MobileNumber);
         var customerTc = EnsureCustomer(dto.CustomerName, normalizedMobile);
 
@@ -273,6 +317,9 @@ public class ReservationService : BaseRepository<Tbl_Reservation>, IReservationS
 
     public async Task<ReservationViewModel?> CreateInPersonReservationAsync(InPersonReservationDto dto, string registeredBy, CancellationToken ct = default)
     {
+        // نگهبان غیرفعال‌سازی موقت: خدمت غیرفعال قابل رزرو نیست
+        if (!CheckServiceBookability(dto.ServiceTC, null).IsBookable) return null;
+
         var normalizedMobile = NormalizeDigits(dto.MobileNumber);
         var customerTc = EnsureCustomer(dto.CustomerName, normalizedMobile);
 

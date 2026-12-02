@@ -1,5 +1,6 @@
 @page "/services/{Slug}"
 @using BlazorAppSolon.Data
+@inject IDataStore Store
 @inject NavigationManager Nav
 @inject DataCore.Interfaces.ISeoService Seo
 
@@ -27,10 +28,23 @@ else
 
             <div class="service-intro" style="margin-top:1.5rem;">
                 <div>
-                    <h1 class="serif" style="font-size:1.8rem">@_page.Title</h1>
+                    <h1 class="serif" style="font-size:1.8rem">
+                        @_page.Title
+                        @if (_inactive)
+                        {
+                            <span class="svc-off-badge" style="position:static;display:inline-block;vertical-align:middle;">غیرفعال</span>
+                        }
+                    </h1>
                     <p style="opacity:.8; line-height:1.8; margin:1rem 0;">@_page.Intro</p>
                     <p><b>شروع قیمت:</b> @_page.FromPrice.ToString("#,0") تومان</p>
-                    <a class="btn-solon red size-lg" href="@($"reserve?service={_page.Slug}")">رزرو نوبت این خدمت</a>
+                    @if (_inactive)
+                    {
+                        <span class="btn-solon red size-lg svc-off-btn" aria-disabled="true">غیرفعال — رزرو ندارد</span>
+                    }
+                    else
+                    {
+                        <a class="btn-solon red size-lg" href="@($"reserve?service={_page.Slug}")">رزرو نوبت این خدمت</a>
+                    }
                 </div>
                 <div class="arch" style="max-width:330px">
                     <img src="@_page.HeroImage" alt="@_page.Title" width="330" height="420" loading="eager" />
@@ -66,12 +80,25 @@ else
     private List<PortfolioItem> _works = new();
     private PortfolioItem? _selected;
     private SeoMetadata _seo = new();
+    private HashSet<string> _inactiveNames = new();
+    private bool _inactive;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // وضعیت بازه‌ی غیرفعال‌سازی موقت خدمات (فهرست خدمات سالن)
+            _inactiveNames = ServiceBookability.InactiveNames(await Store.AllAsync<Tbl_SalonSerice>());
+        }
+        catch { _inactiveNames = new(); }
+    }
 
     protected override void OnParametersSet()
     {
         _page = PortfolioCatalog.ServiceBySlug(Slug);
         _works = _page is null ? new() : PortfolioCatalog.ByService(Slug);
         _selected = null;
+        _inactive = _page is not null && ServiceBookability.IsInactive(_inactiveNames, _page.Title);
 
         if (_page is not null)
         {

@@ -145,6 +145,13 @@ public class ReservationController : BaseApiController
             return BadRequest(ModelState);
         }
 
+        // خدمت در بازه‌ی غیرفعال‌سازی موقت (یا غیرفعال) قابل رزرو نیست
+        var (bookable, rejectMessage) = _reservationService.CheckServiceBookability(reservation.ServiceTC, reservation.ServiceName);
+        if (!bookable)
+        {
+            return Conflict(new { Success = false, Message = rejectMessage });
+        }
+
         var saved = _reservationService.AddReservation(reservation);
         if (saved is null)
         {
@@ -162,6 +169,13 @@ public class ReservationController : BaseApiController
     [HttpPost("in-person")]
     public ActionResult<Tbl_Reservation> CreateInPerson([FromBody] Tbl_Reservation reservation)
     {
+        // خدمت در بازه‌ی غیرفعال‌سازی موقت (یا غیرفعال) قابل رزرو نیست
+        var (bookable, rejectMessage) = _reservationService.CheckServiceBookability(reservation.ServiceTC, reservation.ServiceName);
+        if (!bookable)
+        {
+            return Conflict(new { Success = false, Message = rejectMessage });
+        }
+
         reservation.ReservationType = ReservationType.InPerson;
         reservation.PaymentStatus = PaymentStatus.Paid;
         reservation.Status = ReservationStatus.Confirmed;

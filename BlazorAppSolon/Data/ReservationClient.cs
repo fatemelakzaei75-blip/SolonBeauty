@@ -104,6 +104,10 @@ public class ReservationClient
                 var saved = await res.Content.ReadFromJsonAsync<Tbl_Reservation>();
                 return (true, "درخواست نوبت شما ثبت شد.", saved ?? reservation);
             }
+
+            // سرور در دسترس است اما درخواست را رد کرده (مثلاً خدمت غیرفعال) — پیام سرور نمایش داده می‌شود
+            IsOnline = true;
+            return (false, await TryReadMessageAsync(res) ?? "درخواست نوبت پذیرفته نشد.", null);
         }
         catch { IsOnline = false; }
 
@@ -128,14 +132,38 @@ public class ReservationClient
             var res = await _http.PostAsJsonAsync($"{AuthService.ApiBase}/api/reservation/in-person", reservation);
             if (res.IsSuccessStatusCode)
             {
+                IsOnline = true;
                 var saved = await res.Content.ReadFromJsonAsync<Tbl_Reservation>();
                 return (true, "رزرو حضوری با موفقیت ثبت شد.", saved ?? reservation);
             }
+
+            // سرور در دسترس است اما درخواست را رد کرده (مثلاً خدمت غیرفعال) — پیام سرور نمایش داده می‌شود
+            IsOnline = true;
+            return (false, await TryReadMessageAsync(res) ?? "رزرو حضوری پذیرفته نشد.", null);
         }
-        catch { }
+        catch { IsOnline = false; }
 
         _mock.Add(reservation);
         return (true, "رزرو حضوری ثبت شد (آفلاین).", reservation);
+    }
+
+    /// <summary>خواندن پیام خطای متنی سرور از پاسخ JSON (در صورت نبود، null)</summary>
+    private static async Task<string?> TryReadMessageAsync(HttpResponseMessage res)
+    {
+        try
+        {
+            var doc = await res.Content.ReadFromJsonAsync<Dictionary<string, object?>>();
+            if (doc is not null)
+            {
+                foreach (var key in new[] { "Message", "message", "title", "Title" })
+                {
+                    if (doc.TryGetValue(key, out var m) && m is not null && !string.IsNullOrWhiteSpace(m.ToString()))
+                        return m.ToString();
+                }
+            }
+        }
+        catch { }
+        return null;
     }
 
     /// <summary>اعتبارسنجی کد تخفیف در سمت سرور (بند ۸ و ۹)</summary>

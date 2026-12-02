@@ -68,7 +68,7 @@
                         <select class="panel-input" @bind="_selectedServiceSlug" @bind:after="OnServiceChanged">
                             @foreach (var s in PortfolioCatalog.Services)
                             {
-                                <option value="@s.Slug">@s.Title (شروع از @s.FromPrice.ToString("#,0") تومان)</option>
+                                <option value="@s.Slug">@s.Title (شروع از @s.FromPrice.ToString("#,0") تومان)@(ServiceBookability.IsInactive(_inactiveNames, s.Title) ? " — غیرفعال" : "")</option>
                             }
                         </select>
                     </div>
@@ -103,15 +103,29 @@
                     </div>
                 </div>
 
+                @if (ServiceInactive)
+                {
+                    <div class="panel-alert error" style="margin-top:1rem">
+                        این خدمت موقتاً غیرفعال است و در حال حاضر قابل رزرو نیست.
+                    </div>
+                }
+
                 @if (!string.IsNullOrWhiteSpace(_stepError))
                 {
                     <div class="panel-alert error" style="margin-top:1rem">@_stepError</div>
                 }
 
                 <div class="reserve-btn-row">
-                    <button class="btn-solon red size-lg" @onclick="GoToStep2">
-                        مرحله بعد: انتخاب تاریخ و ساعت ←
-                    </button>
+                    @if (ServiceInactive)
+                    {
+                        <span class="btn-solon red size-lg svc-off-btn" aria-disabled="true">غیرفعال — رزرو ندارد</span>
+                    }
+                    else
+                    {
+                        <button class="btn-solon red size-lg" @onclick="GoToStep2">
+                            مرحله بعد: انتخاب تاریخ و ساعت ←
+                        </button>
+                    }
                     <a class="btn-solon ghost" href="services">بازگشت به خدمات</a>
                 </div>
             </div>
@@ -502,6 +516,10 @@
     private string _mobileNumber = "";
     private PortfolioItem? _selectedWork;
     private List<Tbl_Personal> _allStaff = new();
+    private HashSet<string> _inactiveNames = new();
+
+    /// <summary>آیا خدمت انتخاب‌شده هم‌اکنون غیرفعال (در بازه‌ی غیرفعال‌سازی موقت) است؟</summary>
+    private bool ServiceInactive => ServiceBookability.IsInactive(_inactiveNames, _selectedServiceName);
 
     // مرحله ۲
     private DateTime _selectedDate = DateTime.Today.AddDays(1);
@@ -545,6 +563,12 @@
         _seo.CanonicalUrl = $"{Nav.BaseUri.TrimEnd('/')}/reserve";
 
         _allStaff = await Store.AllAsync<Tbl_Personal>();
+        try
+        {
+            // وضعیت بازه‌ی غیرفعال‌سازی موقت خدمات (فهرست خدمات سالن)
+            _inactiveNames = ServiceBookability.InactiveNames(await Store.AllAsync<Tbl_SalonSerice>());
+        }
+        catch { _inactiveNames = new(); }
 
         var query = Nav.ToAbsoluteUri(Nav.Uri).Query.TrimStart('?');
         var q = query.Split('&', StringSplitOptions.RemoveEmptyEntries)
@@ -626,6 +650,11 @@
     private void GoToStep2()
     {
         _stepError = null;
+        if (ServiceInactive)
+        {
+            _stepError = "این خدمت موقتاً غیرفعال است و در حال حاضر قابل رزرو نیست.";
+            return;
+        }
         _mobileNumber = DigitHelper.Normalize(_mobileNumber);
         if (string.IsNullOrWhiteSpace(_customerName) || string.IsNullOrWhiteSpace(_mobileNumber))
         {
@@ -683,6 +712,14 @@
     {
         _showConfirmModal = false;
         _busy = true;
+
+        if (ServiceInactive)
+        {
+            _busy = false;
+            _step = 1;
+            _stepError = "این خدمت موقتاً غیرفعال است و در حال حاضر قابل رزرو نیست.";
+            return;
+        }
 
         var rsv = new Tbl_Reservation
         {

@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel.DataAnnotations;
+using DataLayer.Entity;
 
 namespace DataCore.Models.ViewModels;
 
@@ -26,6 +27,18 @@ public class SalonServiceViewModel
     public bool IsActive { get; set; }
 
     public DateTime RegisterData { get; set; }
+
+    /// <summary>شروع بازه‌ی غیرفعال‌سازی موقت (خالی = بدون بازه)</summary>
+    public DateTime? InactiveFrom { get; set; }
+
+    /// <summary>پایان بازه‌ی غیرفعال‌سازی موقت (خالی = بدون بازه)</summary>
+    public DateTime? InactiveUntil { get; set; }
+
+    /// <summary>آیا خدمت هم‌اکنون در بازه‌ی غیرفعال موقت است؟</summary>
+    public bool IsTemporarilyInactive => ServiceWindow.IsInInactiveWindow(InactiveFrom, InactiveUntil);
+
+    /// <summary>آیا خدمت هم‌اکنون قابل رزرو است؟</summary>
+    public bool IsBookableNow => IsActive && !IsTemporarilyInactive;
 }
 
 public class SalonServiceCreateDto
@@ -49,6 +62,12 @@ public class SalonServiceCreateDto
     public bool Main { get; set; }
 
     public string? PortfolioSample { get; set; }
+
+    /// <summary>شروع بازه‌ی غیرفعال‌سازی موقت (خالی = بدون بازه)</summary>
+    public DateTime? InactiveFrom { get; set; }
+
+    /// <summary>پایان بازه‌ی غیرفعال‌سازی موقت (خالی = بدون بازه)</summary>
+    public DateTime? InactiveUntil { get; set; }
 }
 
 public class SalonServiceUpdateDto
@@ -70,6 +89,12 @@ public class SalonServiceUpdateDto
     public bool Main { get; set; }
 
     public string? PortfolioSample { get; set; }
+
+    /// <summary>شروع بازه‌ی غیرفعال‌سازی موقت (خالی = بدون بازه)</summary>
+    public DateTime? InactiveFrom { get; set; }
+
+    /// <summary>پایان بازه‌ی غیرفعال‌سازی موقت (خالی = بدون بازه)</summary>
+    public DateTime? InactiveUntil { get; set; }
 
     public bool IsActive { get; set; } = true;
 }

@@ -277,6 +277,12 @@
                     <div class="form-field">
                         <label>انتخاب خدمت سالن <span class="req">*</span></label>
                         <SearchableSelectText @bind-Value="_inpService" Items="_serviceTitles" Placeholder="جستجو و انتخاب خدمت..." />
+                        @if (Inactive(_inpService))
+                        {
+                            <div class="panel-alert error" style="margin-top:.5rem">
+                                این خدمت موقتاً غیرفعال است و در حال حاضر قابل رزرو نیست.
+                            </div>
+                        }
                     </div>
                     <div class="form-field">
                         <label>پرسنل مجری <span class="req">*</span></label>
@@ -309,8 +315,13 @@
                     </div>
                 </div>
 
+                @if (!string.IsNullOrWhiteSpace(_inPersonError))
+                {
+                    <div class="panel-alert error" style="margin-top:1rem">@_inPersonError</div>
+                }
+
                 <div class="staff-modal-footer" style="margin-top:1.5rem">
-                    <button class="btn-solon red size-lg" @onclick="SubmitInPersonBooking" disabled="@_busy">
+                    <button class="btn-solon red size-lg" @onclick="SubmitInPersonBooking" disabled="@(_busy || Inactive(_inpService))">
                         ثبت قطعی رزرو حضوری
                     </button>
                     <button class="btn-solon ghost" @onclick="@(() => _showInPersonModal = false)">انصراف</button>
@@ -402,6 +413,9 @@
     private PaymentMethod _inpMethod = PaymentMethod.CardReader;
     private string _inpNote = "";
     private List<string> _serviceTitles = new();
+    private HashSet<string> _inactiveNames = new();
+    private string? _inPersonError;
+    private bool Inactive(string? name) => ServiceBookability.IsInactive(_inactiveNames, name);
     private List<string> _staffNames = new();
 
     // استرداد (بند ۱۵)
@@ -413,6 +427,12 @@
     protected override async Task OnInitializedAsync()
     {
         _serviceTitles = PortfolioCatalog.Services.Select(s => s.Title).ToList();
+        try
+        {
+            // وضعیت بازه‌ی غیرفعال‌سازی موقت خدمات (فهرست خدمات سالن)
+            _inactiveNames = ServiceBookability.InactiveNames(await Store.AllAsync<Tbl_SalonSerice>());
+        }
+        catch { _inactiveNames = new(); }
         await LoadDashboardData();
     }
 
@@ -537,6 +557,12 @@
     private async Task SubmitInPersonBooking()
     {
         if (string.IsNullOrWhiteSpace(_inpCustomer) || string.IsNullOrWhiteSpace(_inpMobile)) return;
+        _inPersonError = null;
+        if (Inactive(_inpService))
+        {
+            _inPersonError = "این خدمت موقتاً غیرفعال است و در حال حاضر قابل رزرو نیست.";
+            return;
+        }
         _busy = true;
         var rsv = new Tbl_Reservation
         {
@@ -552,8 +578,13 @@
             PaymentMethod = _inpMethod,
             CustomerNote = _inpNote
         };
-        await Reservations.CreateInPersonAsync(rsv);
+        var (ok, msg, _) = await Reservations.CreateInPersonAsync(rsv);
         _busy = false;
+        if (!ok)
+        {
+            _inPersonError = msg;
+            return;
+        }
         _showInPersonModal = false;
         await LoadDashboardData();
     }

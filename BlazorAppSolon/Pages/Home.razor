@@ -60,13 +60,20 @@
                             <select class="quick-select" @bind="_selectedServiceQuick">
                                 @foreach (var s in PortfolioCatalog.Services)
                                 {
-                                    <option value="@s.Slug">@s.Title</option>
+                                    <option value="@s.Slug">@s.Title@(Inactive(s.Title) ? " (غیرفعال)" : "")</option>
                                 }
                             </select>
                         </div>
-                        <a class="btn-solon red quick-btn" href="@($"reserve?service={_selectedServiceQuick}")">
-                            شروع رزرو نوبت ←
-                        </a>
+                        @if (QuickLineInactive())
+                        {
+                            <span class="btn-solon red quick-btn svc-off-btn" aria-disabled="true">این خدمت غیرفعال است</span>
+                        }
+                        else
+                        {
+                            <a class="btn-solon red quick-btn" href="@($"reserve?service={_selectedServiceQuick}")">
+                                شروع رزرو نوبت ←
+                            </a>
+                        }
                     </div>
                 </div>
 
@@ -99,6 +106,10 @@
                             <div class="work-showcase-img">
                                 <img src="@work.Image" alt="نمونه کار @work.Title سالن زیبایی حدیث" width="360" height="260" loading="lazy" />
                                 <span class="work-price-chip">@work.Price.ToString("#,0") تومان</span>
+                                @if (Inactive(PortfolioCatalog.ServiceBySlug(work.ServiceSlug)?.Title))
+                                {
+                                    <span class="svc-off-badge">غیرفعال</span>
+                                }
                             </div>
                         <div class="work-showcase-content">
                             <h4>@work.Title</h4>
@@ -107,7 +118,14 @@
                                 <span>👩‍🎨 @work.Personal</span>
                                 <span>⏱ @work.DurationMinutes دقیقه</span>
                             </div>
-                            <a class="btn-solon full-width" href="@($"reserve?work={work.Tc}")">رزرو این نمونه کار</a>
+                            @if (Inactive(PortfolioCatalog.ServiceBySlug(work.ServiceSlug)?.Title))
+                            {
+                                <span class="btn-solon full-width svc-off-btn" aria-disabled="true">غیرفعال — رزرو ندارد</span>
+                            }
+                            else
+                            {
+                                <a class="btn-solon full-width" href="@($"reserve?work={work.Tc}")">رزرو این نمونه کار</a>
+                            }
                         </div>
                     </div>
                 }
@@ -336,11 +354,17 @@
 
     private Tbl_Personal? _selectedStaffModal;
     private SeoMetadata _seo = new();
+    private HashSet<string> _inactiveNames = new();
+    private bool Inactive(string? name) => ServiceBookability.IsInactive(_inactiveNames, name);
+    private bool QuickLineInactive() => Inactive(PortfolioCatalog.ServiceBySlug(_selectedServiceQuick)?.Title);
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
+            // وضعیت بازه‌ی غیرفعال‌سازی موقت خدمات (فهرست خدمات سالن)
+            _inactiveNames = ServiceBookability.InactiveNames(await Store.AllAsync<Tbl_SalonSerice>());
+
             var settingsList = await Store.AllAsync<Tbl_SalonSetting>();
             _settings = settingsList.FirstOrDefault();
             if (_settings is not null)
