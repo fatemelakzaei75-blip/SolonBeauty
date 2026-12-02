@@ -60,17 +60,45 @@ public class CommentService : BaseRepository<Tbl_Comment>, ICommentService
         {
             Tc = Guid.NewGuid(),
             CustomerName = dto.AuthorName,
-            ServiceName = "خدمات سالن",
+            ServiceName = string.IsNullOrWhiteSpace(dto.PortfolioTitle) ? "خدمات سالن" : dto.PortfolioTitle.Trim(),
             CommentText = dto.Content,
             Rating = dto.Rating,
-            IsApproved = false,
+            IsApproved = dto.IsApproved ?? false,
             IsActive = true,
             RegisterData = DateTime.Now,
-            IsDelete = false
+            IsDelete = false,
+            PortfolioTitle = string.IsNullOrWhiteSpace(dto.PortfolioTitle) ? null : dto.PortfolioTitle.Trim(),
+            IsQuestion = dto.IsQuestion,
+            Answer = string.IsNullOrWhiteSpace(dto.Answer) ? null : dto.Answer.Trim()
         };
 
         await InsertAsync(entity, ct);
         return entity;
+    }
+
+    public async Task<List<Tbl_Comment>> GetAllCommentsAsync(CancellationToken ct = default)
+    {
+        return await Set.AsNoTracking()
+            .Where(c => !c.IsDelete)
+            .OrderByDescending(c => c.RegisterData)
+            .ToListAsync(ct);
+    }
+
+    public async Task<bool> UpdateCommentAsync(Guid tc, Tbl_Comment updated, CancellationToken ct = default)
+    {
+        var item = await Set.FirstOrDefaultAsync(c => c.Tc == tc && !c.IsDelete, ct);
+        if (item is null) return false;
+
+        item.CustomerName = updated.CustomerName;
+        item.ServiceName = updated.ServiceName;
+        item.CommentText = updated.CommentText;
+        item.Rating = updated.Rating;
+        item.IsApproved = updated.IsApproved;
+        item.PortfolioTitle = string.IsNullOrWhiteSpace(updated.PortfolioTitle) ? null : updated.PortfolioTitle.Trim();
+        item.IsQuestion = updated.IsQuestion;
+        item.Answer = string.IsNullOrWhiteSpace(updated.Answer) ? null : updated.Answer.Trim();
+
+        return await Db.SaveChangesAsync(ct) > 0;
     }
 
     public async Task<bool> ApproveCommentAsync(Guid tc, CancellationToken ct = default)

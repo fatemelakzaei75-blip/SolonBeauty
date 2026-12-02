@@ -1,5 +1,6 @@
 @using BlazorAppSolon.Data
 @inject FavoriteService Favorites
+@inject WorkCommunity Community
 @inject NavigationManager Nav
 
 @* کارت نمونه کار: تصویر، عنوان، دکمه علاقه مندی و مشاهده جزئیات *@
@@ -16,6 +17,16 @@
             <span>👩‍🎨 @Item.Personal</span>
             <span>⏱ @Item.DurationMinutes دقیقه</span>
         </div>
+
+        @if (_tags.Length > 0)
+        {
+            <div class="work-tags">
+                @foreach (var t in _tags)
+                {
+                    <a class="work-tag-link" href="@($"/tag/{Uri.EscapeDataString(t)}")">#@t</a>
+                }
+            </div>
+        }
 
         <div class="work-actions">
             <button class="fav-btn @(_isFav ? "on" : "")" title="افزودن به علاقه مندی ها" @onclick="Toggle">
@@ -37,11 +48,13 @@
     [Parameter] public EventCallback<PortfolioItem> OnOpen { get; set; }
 
     private bool _isFav, _needLogin;
+    private string[] _tags = Array.Empty<string>();
 
     protected override async Task OnInitializedAsync()
     {
         await Favorites.LoadAsync();
         _isFav = Favorites.IsFavorite(Item.Tc);
+        _tags = await Community.TagsForAsync(Item.Title);
     }
 
     private async Task Toggle()

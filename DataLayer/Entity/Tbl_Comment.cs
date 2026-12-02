@@ -27,5 +27,19 @@ namespace DataLayer.Entity
 
         [Display(Name = "تأیید شده برای نمایش عمومی")]
         public bool IsApproved { get; set; } = true;
+
+        /// <summary>عنوان نمونه‌کار مرتبط (پل ارتباط نظر/سوال با نمونه‌کار — خالی = نظر عمومی)</summary>
+        [Display(Name = "نمونه‌کار مرتبط")]
+        [StringLength(150)]
+        public string? PortfolioTitle { get; set; }
+
+        /// <summary>آیا این مورد «سوال» است؟ (false = نظر/امتیاز)</summary>
+        [Display(Name = "سوال")]
+        public bool IsQuestion { get; set; }
+
+        /// <summary>پاسخ ادمین به سوال (خالی = بدون پاسخ)</summary>
+        [Display(Name = "پاسخ ادمین")]
+        [MaxLength(1000)]
+        public string? Answer { get; set; }
     }
 }

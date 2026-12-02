@@ -124,6 +124,46 @@ public static class DevDataSeeder
             RegisterData = now
         });
 
+        // دسته‌بندی و نمونه‌کارها — آینه‌ی کاتالوگ عمومی (عناوین یکتا برای اتصال تگ‌ها و نظرات)
+        var sampleCats = new[] { "ناخن", "مو", "عروس و میکاپ", "پوست", "مژه و ابرو" }
+            .Select(n => new Tbl_CategoryPortfolio
+            {
+                Tc = Guid.NewGuid(), IsActive = true, RegisterData = now,
+                SalonTC = SalonTc, CategoryNameSample = n, SamplePic = "img/gallery-1.jpg"
+            }).ToList();
+        db.Tbl_CategoryPortfolio.AddRange(sampleCats);
+
+        var works = new (string Cat, string Title, string Pic, string? Before, string Desc, decimal Price)[]
+        {
+            ("ناخن", "کاشت ناخن فرنچ کلاسیک", "img/gallery-1.jpg", "img/gallery-2.jpg", "کاشت ژل با فرم بادامی و طراحی فرنچ ساده؛ مناسب محیط کار و استفاده روزمره.", 1_900_000),
+            ("ناخن", "مانیکور نود و براق", "img/gallery-2.jpg", null, "مانیکور کامل به همراه لاک ژل در طیف نود؛ ماندگاری حدود سه هفته.", 700_000),
+            ("ناخن", "طراحی ناخن عروس", "img/gallery-3.jpg", null, "کاشت بلند با طراحی دستی و نگین کاری ظریف، هماهنگ با لباس عروس.", 2_600_000),
+            ("مو", "بالیاژ عسلی روی موی تیره", "img/work-hair.jpg", "img/gallery-2.jpg", "روشن سازی تدریجی با تکنیک بالیاژ و تونر عسلی؛ همراه با ماسک ترمیم کننده.", 3_200_000),
+            ("مو", "کراتین و احیای مو", "img/gallery-2.jpg", null, "کراتین تراپی برای موهای آسیب دیده؛ کاهش وز و افزایش درخشندگی تا چند ماه.", 3_800_000),
+            ("عروس و میکاپ", "میکاپ عروس سافت گلم", "img/work-bridal.jpg", null, "گریم ملایم با پوششی طبیعی، سایه های نود و شنیون باز؛ مناسب مراسم روز.", 7_500_000),
+            ("عروس و میکاپ", "شنیون مجلسی", "img/gallery-3.jpg", null, "شنیون بافت دار همراه با آرایش مجلسی؛ مناسب مهمانی و نامزدی.", 2_200_000),
+            ("پوست", "فیشال روشن کننده", "img/gallery-3.jpg", null, "پاکسازی عمیق، میکرودرم و ماسک ویتامین ث برای شفافیت پوست.", 1_400_000),
+            ("پوست", "ماساژ و آبرسانی صورت", "img/cta.jpg", null, "ماساژ لنفاوی صورت به همراه ماسک آبرسان؛ مناسب پوست های خشک.", 800_000),
+            ("مژه و ابرو", "اکستنشن مژه ولوم", "img/gallery-1.jpg", null, "اکستنشن مو به مو با حالت ولوم طبیعی؛ ترمیم توصیه شده هر سه هفته.", 1_200_000),
+            ("مژه و ابرو", "لیفت و لمینت مژه", "img/hero.jpg", null, "فر و تثبیت مژه های طبیعی به همراه تغذیه با کراتین؛ بدون نیاز به ترمیم.", 950_000),
+        };
+        db.Tbl_Portfoilo.AddRange(works.Select(w => new Tbl_Portfoilo
+        {
+            Tc = Guid.NewGuid(), IsActive = true, RegisterData = now,
+            SampleTC = sampleCats.First(c => c.CategoryNameSample == w.Cat).Tc,
+            Title = w.Title, Description = w.Desc, ProtfiloPic = w.Pic, BeforePic = w.Before,
+            Like = false
+        }));
+
+        // نمونه نظرات و سوالات متصل به نمونه‌کارها (تأییدشده + یک مورد در انتظار تأیید)
+        db.Tbl_Comment.AddRange(new[]
+        {
+            new Tbl_Comment { Tc = Guid.NewGuid(), CustomerName = "زهرا کمالی", ServiceName = "کاشت ناخن فرنچ کلاسیک", PortfolioTitle = "کاشت ناخن فرنچ کلاسیک", CommentText = "کاشتم بعد از سه هفته هنوز بی‌نقصه و فرم بادامی دقیقاً همون چیزی شد که خواستم.", Rating = 5, IsApproved = true, IsActive = true, RegisterData = now.AddDays(-4) },
+            new Tbl_Comment { Tc = Guid.NewGuid(), CustomerName = "مهسا تهرانی", ServiceName = "میکاپ عروس سافت گلم", PortfolioTitle = "میکاپ عروس سافت گلم", CommentText = "میکاپ عروس من دقیقاً سافت گلم شد و تا آخر مراسم تکون نخورد. ممنون از هنرتون!", Rating = 5, IsApproved = true, IsActive = true, RegisterData = now.AddDays(-6) },
+            new Tbl_Comment { Tc = Guid.NewGuid(), CustomerName = "پریسا راد", ServiceName = "کاشت ناخن فرنچ کلاسیک", PortfolioTitle = "کاشت ناخن فرنچ کلاسیک", IsQuestion = true, CommentText = "برای موهای کوتاه هم این مدل مناسبه؟ و ماندگاریش چقدره؟", Rating = 5, IsApproved = true, Answer = "بله، فرم بادامی برای هر انگشت و طول ناخنی مناسب است؛ ماندگاری با ترمیم ماهانه حدود ۳ تا ۴ هفته است.", IsActive = true, RegisterData = now.AddDays(-3) },
+            new Tbl_Comment { Tc = Guid.NewGuid(), CustomerName = "ساناز امینی", ServiceName = "فیشال روشن کننده", PortfolioTitle = "فیشال روشن کننده", IsQuestion = true, CommentText = "آیا بعد از فیشال روشن کننده می‌تونم بلافاصله آرایش کنم؟", Rating = 5, IsApproved = false, IsActive = true, RegisterData = now.AddHours(-5) }
+        });
+
         db.SaveChanges();
     }
 }

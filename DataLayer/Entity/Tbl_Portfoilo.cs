@@ -32,5 +32,10 @@ namespace DataLayer.Entity
         public string? AfterPic { get; set; }
 
         public bool Like { get; set; }
+
+        /// <summary>تگ‌های نمونه‌کار — جدا شده با ویرگول (نمایش و فیلتر روی سایت)</summary>
+        [Display(Name = "تگ‌ها (جدا شده با ویرگول)")]
+        [StringLength(500, ErrorMessage = "تگ‌ها نمی‌توانند بیشتر از 500 کاراکتر باشند")]
+        public string? Tags { get; set; }
     }
 }

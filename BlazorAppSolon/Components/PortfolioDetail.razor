@@ -1,7 +1,11 @@
 @using BlazorAppSolon.Data
+@using DataCore.Models.ViewModels
+@using DataCore.Helpers
 @inject FavoriteService Favorites
+@inject WorkCommunity Community
+@inject NavigationManager Nav
 
-@* پنجره جزئیات نمونه کار: تصویر قبل/بعد، مشخصات، علاقه مندی و رزرو *@
+@* پنجره جزئیات نمونه کار: تصویر قبل/بعد، مشخصات، تگ‌ها، نظرات و سوالات، علاقه مندی و رزرو *@
 
 @if (Item is not null)
 {
@@ -34,7 +38,10 @@
                 </ul>
 
                 <div class="work-tags">
-                    @foreach (var t in Item.Tags) { <span>#@t</span> }
+                    @foreach (var t in _tags)
+                    {
+                        <a class="work-tag-link" href="@($"/tag/{Uri.EscapeDataString(t)}")" title="مشاهده نمونه‌کارها و نظرات با تگ #@t">#@t</a>
+                    }
                 </div>
 
                 <div class="work-actions" style="margin-top:1rem">
@@ -50,6 +57,9 @@
                 }
             </div>
         </div>
+
+        <!-- نظرات و سوالات این نمونه‌کار -->
+        <WorkCommunityPanel WorkTitle="@Item.Title" />
     </div>
 }
 
@@ -58,6 +68,7 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     private bool _isFav, _needLogin, _showBefore;
+    private string[] _tags = Array.Empty<string>();
 
     private string _shown => _showBefore && Item?.BeforeImage is not null ? Item.BeforeImage! : Item?.Image ?? "";
 
@@ -67,6 +78,7 @@
         if (Item is null) return;
         await Favorites.LoadAsync();
         _isFav = Favorites.IsFavorite(Item.Tc);
+        _tags = await Community.TagsForAsync(Item.Title);
     }
 
     private async Task Toggle()

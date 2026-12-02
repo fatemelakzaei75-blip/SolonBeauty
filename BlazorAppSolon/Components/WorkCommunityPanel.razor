@@ -1,0 +1,136 @@
+@using BlazorAppSolon.Data
+@using DataCore.Models.ViewModels
+@using DataCore.Helpers
+@inject WorkCommunity Community
+
+@* بخش نظرات و سوالات یک نمونه‌کار: نمایش تأییدشده‌ها + فرم ثبت نظر/سوال *@
+
+<div class="work-community">
+    <h4 class="wc-title">نظرات و سوالات <span class="wc-count">@_comments.Count</span></h4>
+
+    @if (_comments.Count == 0)
+    {
+        <p class="wc-empty">هنوز نظری برای این نمونه‌کار ثبت نشده است؛ اولین نفری باشید که نظر می‌دهد یا سوال می‌پرسد.</p>
+    }
+    else
+    {
+        <div class="wc-list">
+            @foreach (var c in _comments)
+            {
+                <div class="wc-item @(c.IsQuestion ? "q" : "r")">
+                    <div class="wc-head">
+                        <b>@c.CustomerName</b>
+                        @if (c.IsQuestion)
+                        {
+                            <span class="wc-chip q">سوال</span>
+                        }
+                        else
+                        {
+                            <span class="wc-stars" title="امتیاز @c.Rating از ۵">@Stars(c.Rating)</span>
+                        }
+                        <small>@PersianDateHelper.ToShamsi(c.RegisterData, false)</small>
+                    </div>
+                    <p class="wc-text">@c.CommentText</p>
+                    @if (c.IsQuestion && !string.IsNullOrWhiteSpace(c.Answer))
+                    {
+                        <div class="wc-answer">
+                            <span class="wc-chip a">پاسخ سالن</span>
+                            <p>@c.Answer</p>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    <div class="wc-form">
+        <div class="wc-form-head">
+            <h5>@(_formQuestion ? "سوال بپرسید" : "نظر بگذارید")</h5>
+            <div class="ba-switch">
+                <button type="button" class="mini @(_formQuestion ? "" : "primary")" @onclick="() => _formQuestion = false">نظر</button>
+                <button type="button" class="mini @(_formQuestion ? "primary" : "")" @onclick="() => _formQuestion = true">سوال</button>
+            </div>
+        </div>
+
+        @if (_submitted)
+        {
+            <div class="wc-success">
+                ✔ مطلب شما ثبت شد و پس از تأیید سالن نمایش داده می‌شود.
+            </div>
+        }
+        else
+        {
+            <div class="wc-form-fields">
+                <input class="panel-input" @bind="_author" placeholder="نام شما *" maxlength="100" />
+                <textarea class="panel-input" @bind="_text" rows="3" maxlength="1000"
+                          placeholder="@(_formQuestion ? "سوال خود را درباره این نمونه‌کار بپرسید..." : "نظر خود را بنویسید...")"></textarea>
+                @if (!_formQuestion)
+                {
+                    <div class="wc-rate">
+                        <span>امتیاز:</span>
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            var star = i;
+                            <button type="button" class="wc-star @(_rating >= star ? "on" : "")" @onclick="() => _rating = star">★</button>
+                        }
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(_error))
+                {
+                    <small class="wc-error">@_error</small>
+                }
+                <button class="btn-solon red" disabled="@_busy" @onclick="Submit">
+                    @(_busy ? "در حال ارسال..." : _formQuestion ? "ثبت سوال" : "ثبت نظر")
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>عنوان نمونه‌کار (کلید تطبیق نظرات)</summary>
+    [Parameter, EditorRequired] public string WorkTitle { get; set; } = "";
+
+    private List<DataLayer.Entity.Tbl_Comment> _comments = new();
+
+    private bool _formQuestion;
+    private string _author = "";
+    private string _text = "";
+    private int _rating = 5;
+    private bool _busy, _submitted;
+    private string? _error;
+
+    private static string Stars(int r)
+        => new string('★', Math.Clamp(r, 0, 5)) + new string('☆', 5 - Math.Clamp(r, 0, 5));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _submitted = false; _error = null;
+        if (string.IsNullOrWhiteSpace(WorkTitle)) return;
+        _comments = await Community.CommentsForAsync(WorkTitle);
+    }
+
+    private async Task Submit()
+    {
+        _error = null;
+        if (string.IsNullOrWhiteSpace(_author) || string.IsNullOrWhiteSpace(_text))
+        {
+            _error = "نام و متن را وارد فرمایید.";
+            return;
+        }
+
+        _busy = true;
+        var ok = await Community.SubmitAsync(new CommentCreateDto
+        {
+            AuthorName = _author.Trim(),
+            Content = _text.Trim(),
+            Rating = _rating,
+            IsQuestion = _formQuestion,
+            PortfolioTitle = WorkTitle
+        });
+        _busy = false;
+
+        if (ok) _submitted = true;
+        else _error = "ارسال با خطا مواجه شد؛ لطفاً دوباره تلاش کنید.";
+    }
+}

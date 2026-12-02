@@ -26,7 +26,7 @@ public class CommentController : BaseApiController
     }
 
     /// <summary>
-    /// دریافت نظرات تأیید شده برای نمایش در صفحه اصلی
+    /// دریافت نظرات — بازدیدکننده: فقط تأییدشده‌ها؛ مدیر: همه از جمله در انتظار تأیید
     /// </summary>
     [AllowAnonymous]
     [HttpGet]
@@ -36,6 +36,11 @@ public class CommentController : BaseApiController
         CancellationToken ct = default)
     {
         Response.Headers.Append("Link", "</api/comment>; rel=\"self\", </api/comment/paged>; rel=\"paged\"");
+        if (User.IsInRole("Admin"))
+        {
+            var all = await _commentService.GetAllCommentsAsync(ct);
+            return Ok(all);
+        }
         var list = await _commentService.GetApprovedCommentsAsync(personalTc, serviceTc, ct);
         return Ok(list);
     }
@@ -68,8 +73,39 @@ public class CommentController : BaseApiController
             return BadRequest(ModelState);
         }
 
+        // ورودی ناشناس همیشه در انتظار تأیید و بدون پاسخ ثبت می‌شود
+        if (!User.IsInRole("Admin"))
+        {
+            dto.IsApproved = false;
+            dto.Answer = null;
+        }
+
         var comment = await _commentService.AddCommentAsync(dto, ct);
         return Ok(comment);
+    }
+
+    /// <summary>
+    /// ویرایش نظر/سوال — متن، وضعیت تأیید و پاسخ ادمین (فقط مدیر)
+    /// </summary>
+    [Authorize(Roles = "Admin")]
+    [HttpPut("{tc:guid}")]
+    public async Task<ActionResult<Tbl_Comment>> Update(
+        Guid tc,
+        [FromBody] Tbl_Comment updated,
+        CancellationToken ct = default)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        var ok = await _commentService.UpdateCommentAsync(tc, updated, ct);
+        if (!ok)
+        {
+            return NotFound(new { Success = false, Message = "نظر یافت نشد" });
+        }
+
+        return Ok(new { Success = true, Message = "تغییرات ذخیره شد" });
     }
 
     /// <summary>

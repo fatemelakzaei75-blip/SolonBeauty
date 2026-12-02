@@ -36,6 +36,7 @@ builder.Services.AddScoped<SalonSettingApiService>();
 
 // مراحل واقعی بارگذاری برای صفحه آغاز (فاز دوم نوار پیشرفت)
 builder.Services.AddScoped<BootService>();
+builder.Services.AddScoped<BlazorAppSolon.Data.WorkCommunity>();
 
 // ---------- منبع داده و کش پنل‌ها ----------
 builder.Services.AddSingleton<MockDb>();

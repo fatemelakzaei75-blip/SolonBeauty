@@ -118,6 +118,15 @@
                                 <span>👩‍🎨 @work.Personal</span>
                                 <span>⏱ @work.DurationMinutes دقیقه</span>
                             </div>
+                            @if (TagsFor(work).Length > 0)
+                            {
+                                <div class="work-tags">
+                                    @foreach (var t in TagsFor(work))
+                                    {
+                                        <a class="work-tag-link" href="@($"/tag/{Uri.EscapeDataString(t)}")">#@t</a>
+                                    }
+                                </div>
+                            }
                             @if (Inactive(PortfolioCatalog.ServiceBySlug(work.ServiceSlug)?.Title))
                             {
                                 <span class="btn-solon full-width svc-off-btn" aria-disabled="true">غیرفعال — رزرو ندارد</span>
@@ -355,8 +364,13 @@
     private Tbl_Personal? _selectedStaffModal;
     private SeoMetadata _seo = new();
     private HashSet<string> _inactiveNames = new();
+    private Dictionary<string, string[]> _tagMap = new();
     private bool Inactive(string? name) => ServiceBookability.IsInactive(_inactiveNames, name);
     private bool QuickLineInactive() => Inactive(PortfolioCatalog.ServiceBySlug(_selectedServiceQuick)?.Title);
+    private string[] TagsFor(PortfolioItem w)
+        => _tagMap.TryGetValue(WorkCommunity.Normalize(w.Title), out var t) ? t : Array.Empty<string>();
+
+    [Inject] private WorkCommunity Community { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -364,6 +378,7 @@
         {
             // وضعیت بازه‌ی غیرفعال‌سازی موقت خدمات (فهرست خدمات سالن)
             _inactiveNames = ServiceBookability.InactiveNames(await Store.AllAsync<Tbl_SalonSerice>());
+            _tagMap = await Community.TagsByTitleAsync();
 
             var settingsList = await Store.AllAsync<Tbl_SalonSetting>();
             _settings = settingsList.FirstOrDefault();

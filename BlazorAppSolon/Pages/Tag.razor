@@ -1,0 +1,97 @@
+@page "/tag/{Name}"
+@using BlazorAppSolon.Data
+@using DataCore.Interfaces
+@inject WorkCommunity Community
+@inject NavigationManager Nav
+@inject ISeoService Seo
+
+<SeoHeader Model="_seo" />
+
+<PageBurn Title="@($"#{Name}")" />
+
+<section class="section light">
+    <LeafDeco Position="leaf-tr" />
+    <div class="container">
+        <BreadcrumbNav Items="_seo.Breadcrumbs" />
+
+        <div class="section-heading-wrap" style="margin-top:1.5rem">
+            <span class="section-tag">تگ</span>
+            <h2 class="section-title">#@Name</h2>
+            <p class="section-subtitle">
+                نمونه‌کارهای دارای تگ «@Name» به همراه نظرات و سوالاتشان —
+                روی هر نمونه‌کار می‌توانید نظر بگذارید یا سوال بپرسید.
+            </p>
+        </div>
+
+        @if (_loading)
+        {
+            <p style="text-align:center;opacity:.6">در حال بارگذاری...</p>
+        }
+        else if (_works.Count == 0)
+        {
+            <div class="panel-card" style="text-align:center;padding:2.5rem">
+                <p>در حال حاضر نمونه‌کاری با تگ «@Name» ثبت نشده است.</p>
+                <a class="btn-solon" href="gallery">بازگشت به گالری</a>
+            </div>
+        }
+        else
+        {
+            @foreach (var w in _works)
+            {
+                <div class="panel-card tag-work-card">
+                    <div class="tag-work-head">
+                        <img src="@w.Image" alt="نمونه کار @w.Title" width="150" height="150" loading="lazy" decoding="async" />
+                        <div>
+                            <span class="work-chip">@w.ServiceName</span>
+                            <h3 style="margin:.5rem 0">@w.Title</h3>
+                            <p style="opacity:.75">@w.Description</p>
+                            <div class="work-tags" style="margin-top:.5rem">
+                                @foreach (var t in _tagsFor(w))
+                                {
+                                    <a class="work-tag-link @(t.Equals(Name, StringComparison.OrdinalIgnoreCase) ? "on" : "")"
+                                       href="@($"/tag/{Uri.EscapeDataString(t)}")">#@t</a>
+                                }
+                            </div>
+                            <div class="work-actions" style="margin-top:.8rem">
+                                <button class="mini" @onclick="() => _selected = w">مشاهده جزئیات</button>
+                                <a class="mini primary" href="@($"reserve?service={w.ServiceSlug}&work={w.Tc}")">رزرو</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <WorkCommunityPanel WorkTitle="@w.Title" />
+                </div>
+            }
+        }
+    </div>
+</section>
+
+<PortfolioDetail Item="_selected" OnClose="() => _selected = null" />
+
+@code {
+    [Parameter] public string Name { get; set; } = "";
+
+    private bool _loading = true;
+    private List<PortfolioItem> _works = new();
+    private Dictionary<string, string[]> _tagMap = new();
+    private PortfolioItem? _selected;
+    private SeoMetadata _seo = new();
+
+    private string[] _tagsFor(PortfolioItem w)
+        => _tagMap.TryGetValue(WorkCommunity.Normalize(w.Title), out var t) ? t : Array.Empty<string>();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _selected = null;
+        _seo = Seo.GetGeneralPageSeo(
+            $"تگ {Name} — نمونه‌کارها و نظرات",
+            $"نمونه‌کارهای دارای تگ {Name} در سالن زیبایی حدیث به همراه نظرات مشتریان و امکان پرسیدن سوال.",
+            $"tag/{Name}",
+            Nav.BaseUri);
+
+        _tagMap = await Community.TagsByTitleAsync();
+        _works = await Community.WorksWithTagAsync(Name);
+        _loading = false;
+    }
+}

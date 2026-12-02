@@ -521,6 +521,50 @@ a { color: inherit; text-decoration: none; }
 .work-specs span { opacity: .7; }
 .work-tags { display: flex; gap: .4rem; flex-wrap: wrap; font-size: .75rem; opacity: .7; }
 
+/* تگ‌های کلیک‌پذیر نمونه‌کارها (لینک به صفحه تگ) */
+.work-tag-link {
+    display: inline-block; padding: .22rem .7rem; border-radius: 999px;
+    background: #F3EBE0; color: #7a6248; text-decoration: none;
+    border: 1px solid #E4D5C2; transition: all .18s ease; font-size: .75rem;
+}
+.work-tag-link:hover { background: #2A221B; color: #F4EDE4; border-color: #2A221B; }
+.work-tag-link.on { background: #8B1E23; color: #fff; border-color: #8B1E23; }
+
+/* بخش نظرات و سوالات نمونه‌کار */
+.work-community { margin-top: 1.6rem; border-top: 1px solid #EAE0D3; padding-top: 1.2rem; }
+.wc-title { font-size: 1.02rem; margin: 0 0 .8rem; }
+.wc-count { display: inline-block; background: #2A221B; color: #F4EDE4; border-radius: 999px;
+    padding: .05rem .55rem; font-size: .72rem; vertical-align: middle; }
+.wc-empty { opacity: .65; font-size: .88rem; }
+.wc-list { display: grid; gap: .7rem; }
+.wc-item { background: #FBF7F1; border: 1px solid #EFE6DA; border-radius: 12px; padding: .8rem 1rem; }
+.wc-item.q { border-inline-start: 3px solid #B08D57; }
+.wc-item.r { border-inline-start: 3px solid #8B1E23; }
+.wc-head { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; font-size: .82rem; }
+.wc-head small { opacity: .55; }
+.wc-stars { color: #C9A227; letter-spacing: .12em; font-size: .82rem; }
+.wc-chip { font-size: .68rem; padding: .12rem .55rem; border-radius: 999px; }
+.wc-chip.q { background: #F3E7CE; color: #7a5c22; }
+.wc-chip.a { background: #2A221B; color: #F4EDE4; }
+.wc-text { margin: .45rem 0 0; font-size: .88rem; line-height: 1.8; }
+.wc-answer { margin-top: .55rem; background: #fff; border-radius: 10px; padding: .55rem .8rem; }
+.wc-answer p { margin: .35rem 0 0; font-size: .85rem; opacity: .85; line-height: 1.8; }
+.wc-form { margin-top: 1.2rem; background: #FBF7F1; border: 1px dashed #E0D2BF; border-radius: 12px; padding: 1rem; }
+.wc-form-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .7rem; }
+.wc-form-head h5 { margin: 0; font-size: .95rem; }
+.wc-form-fields { display: grid; gap: .65rem; }
+.wc-rate { display: flex; align-items: center; gap: .3rem; font-size: .85rem; }
+.wc-star { background: none; border: none; font-size: 1.25rem; color: #D8CCBD; cursor: pointer; padding: 0 .1rem; }
+.wc-star.on { color: #C9A227; }
+.wc-error { color: #8B1E23; }
+.wc-success { background: #EAF3EA; border: 1px solid #BFD8BF; color: #2F5D2F; border-radius: 10px; padding: .8rem 1rem; font-size: .88rem; }
+
+/* کارت نمونه‌کار در صفحه تگ */
+.tag-work-card { margin-bottom: 1.8rem; }
+.tag-work-head { display: grid; grid-template-columns: 150px 1fr; gap: 1.2rem; align-items: start; }
+.tag-work-head img { border-radius: 14px; object-fit: cover; width: 150px; height: 150px; }
+@media (max-width: 640px) { .tag-work-head { grid-template-columns: 1fr; } }
+
 .reserve-work { display: grid; grid-template-columns: 180px 1fr; gap: 20px; background: #fff;
     border: 1px solid #EFE6DA; border-radius: 16px; padding: 16px; }
 .reserve-work img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 12px; }

@@ -338,6 +338,18 @@
         _code = AuthService.DevCode;
         _step = "otp";
         _mobileError = _codeError = null;
+
+        // ورود سریع (بیلد توسعه): ابتدا با رمز نمونه‌ی سرور، توکن واقعی گرفته می‌شود
+        // تا تغییرات ادمین واقعاً در دیتابیس ذخیره شود؛ اگر سرور در دسترس نبود، حالت نمونه‌ی محلی
+        _busy = true;
+        var (ok, _, user) = await Auth.LoginWithPasswordAsync(mobile, "123456");
+        _busy = false;
+        if (ok && user is not null)
+        {
+            Nav.NavigateTo(ResolveTarget(user.Roles.FirstOrDefault() ?? AppRoles.Customer));
+            return;
+        }
+
         await SubmitOtpAsync();
     }
 
