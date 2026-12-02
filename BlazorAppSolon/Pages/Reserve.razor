@@ -109,7 +109,7 @@
                 }
 
                 <div class="reserve-btn-row">
-                    <button class="btn-solon red lg" @onclick="GoToStep2">
+                    <button class="btn-solon red size-lg" @onclick="GoToStep2">
                         مرحله بعد: انتخاب تاریخ و ساعت ←
                     </button>
                     <a class="btn-solon ghost" href="services">بازگشت به خدمات</a>
@@ -180,7 +180,7 @@
                 }
 
                 <div class="reserve-btn-row">
-                    <button class="btn-solon red lg" @onclick="GoToStep3">
+                    <button class="btn-solon red size-lg" @onclick="GoToStep3">
                         مرحله بعد: تخفیف و شرایط قیمت متغیر ←
                     </button>
                     <button class="btn-solon ghost" @onclick="@(() => _step = 1)">بازگشت به مرحله قبل</button>
@@ -258,7 +258,7 @@
 
                 <div class="reserve-btn-row">
                     <!-- تا زمانی که تیک نخورده پرداخت فعال نشود (بند ۸ سند) -->
-                    <button class="btn-solon red lg" @onclick="OpenConfirmModal" disabled="@(!_variablePriceAgreed)">
+                    <button class="btn-solon red size-lg" @onclick="OpenConfirmModal" disabled="@(!_variablePriceAgreed)">
                         پیش‌نمایش و تأیید نهایی رزرو ←
                     </button>
                     <button class="btn-solon ghost" @onclick="@(() => _step = 2)">بازگشت</button>
@@ -286,10 +286,10 @@
                         </div>
 
                         <div class="gateway-actions">
-                            <button class="btn-solon red lg full-width" @onclick="@(() => FinishPayment(true))" disabled="@_busy">
+                            <button class="btn-solon red size-lg full-width" @onclick="@(() => FinishPayment(true))" disabled="@_busy">
                                 @(_busy ? "در حال وریفای سمت سرور..." : "تأیید پرداخت و بازگشت به سایت")
                             </button>
-                            <button class="btn-solon ghost lg full-width" @onclick="@(() => FinishPayment(false))" disabled="@_busy">
+                            <button class="btn-solon ghost size-lg full-width" @onclick="@(() => FinishPayment(false))" disabled="@_busy">
                                 انصراف و لغو پرداخت
                             </button>
                         </div>
@@ -321,7 +321,7 @@
                         </div>
 
                         <div class="reserve-btn-row" style="margin-top:2rem">
-                            <a class="btn-solon red lg" href="">بازگشت به صفحه اصلی</a>
+                            <a class="btn-solon red size-lg" href="">بازگشت به صفحه اصلی</a>
                             <a class="btn-solon ghost" href="panel">مشاهده نوبت‌ها در پنل کاربری</a>
                         </div>
                     </div>
@@ -428,11 +428,11 @@
 
             <div class="confirm-modal-actions">
                 <!-- دکمه تأیید و ادامه پرداخت (بند ۱۲ سند) -->
-                <button class="btn-solon red lg" @onclick="ProceedToPayment" disabled="@_busy">
+                <button class="btn-solon red size-lg" @onclick="ProceedToPayment" disabled="@_busy">
                     @(_busy ? "در حال انتقال به درگاه..." : "تأیید و ادامه پرداخت →")
                 </button>
                 <!-- دکمه بازگشت و ویرایش (بند ۱۲ سند) -->
-                <button class="btn-solon ghost lg" @onclick="@(() => _showConfirmModal = false)">
+                <button class="btn-solon ghost size-lg" @onclick="@(() => _showConfirmModal = false)">
                     بازگشت و ویرایش
                 </button>
             </div>

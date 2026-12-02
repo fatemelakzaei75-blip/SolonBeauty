@@ -91,7 +91,7 @@ a { color: inherit; text-decoration: none; }
 .btn-solon:hover { opacity: .85; transform: translateY(-2px); color: var(--text-light); }
 .btn-solon.red { background: var(--accent-red); }
 .btn-solon.ghost { background: transparent; color: var(--text-dark); border: 1px solid var(--text-dark); }
-.btn-solon.lg { padding: 1rem 2.8rem; font-size: 1.05rem; }
+.btn-solon.size-lg { padding: 1rem 2.8rem; font-size: 1.05rem; }
 
 /* ---------- هدر دو ردیفه ---------- */
 .topbar {

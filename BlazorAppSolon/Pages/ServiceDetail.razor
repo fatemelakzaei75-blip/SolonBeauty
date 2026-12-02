@@ -30,7 +30,7 @@ else
                     <h1 class="serif" style="font-size:1.8rem">@_page.Title</h1>
                     <p style="opacity:.8; line-height:1.8; margin:1rem 0;">@_page.Intro</p>
                     <p><b>شروع قیمت:</b> @_page.FromPrice.ToString("#,0") تومان</p>
-                    <a class="btn-solon red lg" href="@($"reserve?service={_page.Slug}")">رزرو نوبت این خدمت</a>
+                    <a class="btn-solon red size-lg" href="@($"reserve?service={_page.Slug}")">رزرو نوبت این خدمت</a>
                 </div>
                 <div class="arch" style="max-width:330px">
                     <img src="@_page.HeroImage" alt="@_page.Title" width="330" height="420" loading="eager" />

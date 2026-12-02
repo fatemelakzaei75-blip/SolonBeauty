@@ -801,8 +801,10 @@ console.log('\n▸ و) کامپوننت LoginCard.razor');
         const close = cardRazor.indexOf('</form>');
         return cardRazor.indexOf('lg-link') > close;
     })());
-    ok('فیلدها با @bind دوطرفه وصل شده‌اند',
-        /@bind-Value="Mobile"/.test(cardRazor) && /@bind-Value="Password"/.test(cardRazor));
+    ok('فیلدها با فوروارد صریح دوطرفه وصل شده‌اند (الگوی اصلاح‌شده — @bind-Value داخل کامپوننت فوروارد نمی‌شود)',
+        /Value="@Mobile"/.test(cardRazor) && /ValueChanged="MobileChanged"/.test(cardRazor) &&
+        /Value="@Password"/.test(cardRazor) && /ValueChanged="PasswordChanged"/.test(cardRazor) &&
+        !/@bind-Value="Mobile"/.test(cardRazor) && !/@bind-Value="Password"/.test(cardRazor));
     ok('حالت بارگذاری دکمه ورود به بیرون وصل است', /Loading="@Loading"/.test(cardRazor));
     // هر فیلدی که کارت رندر می‌کند باید اجباری باشد (در هر دو گام)
     const fieldCount = (cardRazor.match(/<(CapsuleField|PasswordField)/g) || []).length;
