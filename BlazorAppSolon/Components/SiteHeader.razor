@@ -64,8 +64,8 @@
 
             <!-- لوگوی متنی سالن در موبایل و دسکتاپ -->
             <a href="" class="navbar-brand-title">
-                <span class="brand-monogram">HB</span>
-                <span class="brand-name">سالن زیبایی حدیث</span>
+                <span class="brand-monogram">@_monogram</span>
+                <span class="brand-name">@_salonName</span>
             </a>
 
             <!-- منوی اصلی در دسکتاپ -->
@@ -133,9 +133,9 @@
     <div class="mobile-drawer-sheet @(_mobileMenuOpen ? "open" : "")">
         <div class="drawer-header">
             <div class="drawer-brand">
-                <span class="brand-monogram">HB</span>
+                <span class="brand-monogram">@_monogram</span>
                 <div>
-                    <strong>سالن زیبایی حدیث</strong>
+                    <strong>@_salonName</strong>
                     <small>تجربه لوکس و مدرن</small>
                 </div>
             </div>
@@ -221,6 +221,9 @@
 @code {
     private bool _showCatMenu = false;
     private bool _mobileMenuOpen = false;
+    private string _salonName = "سالن زیبایی حدیث";
+    private string _salonLatinName = "Hadis Beauty";
+    private string _monogram = "HB";
     private string _instagram = "https://instagram.com/hadisbeauty.salon";
     private string _telegram = "https://t.me/hadisbeauty";
 
@@ -277,10 +280,22 @@
             var s = settings.FirstOrDefault();
             if (s is not null)
             {
+                if (!string.IsNullOrWhiteSpace(s.SalonName)) _salonName = s.SalonName;
+                if (!string.IsNullOrWhiteSpace(s.SalonLatinName)) _salonLatinName = s.SalonLatinName;
+                _monogram = BuildMonogram(_salonLatinName);
                 if (!string.IsNullOrWhiteSpace(s.InstagramUrl)) _instagram = s.InstagramUrl;
                 if (!string.IsNullOrWhiteSpace(s.TelegramUrl)) _telegram = s.TelegramUrl;
             }
         }
         catch { }
+    }
+
+    /// <summary>مونوگرام دوحرفی از نام لاتین سالن؛ در نبود نام لاتین همان HB می‌ماند.</summary>
+    private static string BuildMonogram(string? latinName)
+    {
+        if (string.IsNullOrWhiteSpace(latinName)) return "HB";
+        var parts = latinName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var initials = string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+        return string.IsNullOrWhiteSpace(initials) ? "HB" : initials;
     }
 }

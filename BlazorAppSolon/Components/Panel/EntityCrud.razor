@@ -373,9 +373,19 @@
         SetEntityPropertyIfExists(_editing, "salon_Tc", _currentSalonTc);
 
         var ok = _isNew ? await Store.AddAsync(_editing) : await Store.UpdateAsync(_editing);
-        _message = ok
-            ? (_isNew ? "رکورد جدید با موفقیت ثبت شد" : "تغییرات ذخیره شد")
-            : "ذخیره سازی ناموفق بود";
+        if (!ok)
+        {
+            _message = "❌ ذخیره‌سازی ناموفق بود";
+        }
+        else if (!Store.IsOnline)
+        {
+            // صادقانه به کاربر گفته شود که تغییر فقط در حافظه مرورگر است و در سایت دیده نمی‌شود
+            _message = $"⚠️ تغییرات فقط در حافظه‌ی مرورگر ذخیره شد و در سایت نمایش داده نمی‌شود. علت: {Store.LastError ?? "سرویس در دسترس نیست"}";
+        }
+        else
+        {
+            _message = _isNew ? "✅ رکورد جدید با موفقیت در سرور ثبت شد" : "✅ تغییرات در سرور ذخیره شد و در سایت اعمال می‌شود";
+        }
         _editing = null;
         await LoadAsync();
     }

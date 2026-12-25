@@ -484,38 +484,48 @@
     {
         _activeTheme = theme;
         var s = (await Store.AllAsync<Tbl_SalonSetting>()).FirstOrDefault();
+        var saved = false;
         if (s is not null)
         {
             s.Theme = theme;
-            await Store.UpdateAsync(s);
+            saved = await Store.UpdateAsync(s);
         }
         // اعمال کلاس تم روی بدنه صفحه (بند ۲۳)
         await JS.InvokeVoidAsync("document.documentElement.setAttribute", "data-theme", theme);
-        _settingsMsg = $"قالب «{theme}» با موفقیت فعال و ذخیره شد.";
+        _settingsMsg = Store.IsOnline && saved
+            ? $"✅ قالب «{theme}» با موفقیت در سرور ذخیره شد."
+            : "⚠️ قالب اعمال شد اما فقط در حافظه‌ی مرورگر ذخیره شد؛ سرویس در دسترس نیست و در سایت دیده نمی‌شود.";
     }
 
     private async Task SetSalonStructure(bool singleLine)
     {
         _isSingleLineMode = singleLine;
         var s = (await Store.AllAsync<Tbl_SalonSetting>()).FirstOrDefault();
+        var saved = false;
         if (s is not null)
         {
             s.IsSingleLineMode = singleLine;
-            await Store.UpdateAsync(s);
+            saved = await Store.UpdateAsync(s);
         }
-        _settingsMsg = singleLine ? "ساختار سالن به «تک‌لاینه» تغییر یافت." : "ساختار سالن به «چندلاینه» تغییر یافت.";
+        var structLabel = singleLine ? "«تک‌لاینه»" : "«چندلاینه»";
+        _settingsMsg = Store.IsOnline && saved
+            ? $"✅ ساختار سالن به {structLabel} تغییر یافت و در سرور ذخیره شد؛ سایت به‌روزرسانی می‌شود."
+            : $"⚠️ ساختار به {structLabel} تغییر کرد اما فقط در حافظه‌ی مرورگر ذخیره شد؛ سرویس در دسترس نیست و در سایت دیده نمی‌شود.";
     }
 
     private async Task SaveHours()
     {
         var s = (await Store.AllAsync<Tbl_SalonSetting>()).FirstOrDefault();
+        var saved = false;
         if (s is not null)
         {
             s.OpeningHour = _openingTime.TimeOfDay;
             s.ClosingHour = _closingTime.TimeOfDay;
-            await Store.UpdateAsync(s);
+            saved = await Store.UpdateAsync(s);
         }
-        _settingsMsg = "ساعات فعالیت با موفقیت به‌روزرسانی شد.";
+        _settingsMsg = Store.IsOnline && saved
+            ? "✅ ساعات فعالیت با موفقیت در سرور به‌روزرسانی شد."
+            : "⚠️ ساعات فعالیت فقط در حافظه‌ی مرورگر ذخیره شد؛ سرویس در دسترس نیست و در سایت دیده نمی‌شود.";
     }
 
     private void SetPeriod(string p)

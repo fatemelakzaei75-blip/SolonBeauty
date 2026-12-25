@@ -14,17 +14,23 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-// ثبت پایه HttpClient برای درخواست‌های کلاینت
-builder.Services.AddScoped(sp => new HttpClient
+// ثبت پایه HttpClient برای درخواست‌های کلاینت — مجهز به هندلر تزریق خودکار توکن JWT
+// (پیش‌تر هندلر ساخته می‌شد ولی به HttpClient وصل نمی‌شد؛ نتیجه خطای 401 در درخواست‌های ادمین بود)
+builder.Services.AddScoped<JwtAuthorizationMessageHandler>();
+builder.Services.AddScoped(sp =>
 {
-    BaseAddress = new Uri(builder.HostEnvironment.BaseAddress)
+    var handler = sp.GetRequiredService<JwtAuthorizationMessageHandler>();
+    handler.InnerHandler = new HttpClientHandler();
+    return new HttpClient(handler)
+    {
+        BaseAddress = new Uri(builder.HostEnvironment.BaseAddress)
+    };
 });
 
 // ---------- احراز هویت متمرکز JWT ----------
 builder.Services.AddScoped<JwtAuthenticationStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<JwtAuthenticationStateProvider>());
 builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<JwtAuthorizationMessageHandler>();
 builder.Services.AddAuthorizationCore();
 
 // ---------- سرویس‌های ارتباطی استاندارد با WebApi (بر اساس بند ۱۴ و ۱۵) ----------

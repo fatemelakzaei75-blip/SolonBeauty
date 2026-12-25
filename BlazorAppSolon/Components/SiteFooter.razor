@@ -7,9 +7,9 @@
             <!-- ستون راست: لوگو و درباره ما کوتاه (بند ۶ سند) -->
             <div class="footer-col right-col">
                 <div class="footer-brand">
-                    <div class="footer-monogram">HB</div>
-                    <div class="footer-brand-title">HADIS BEAUTY</div>
-                    <div class="footer-brand-subtitle">سالن زیبایی حدیث</div>
+                    <div class="footer-monogram">@_monogram</div>
+                    <div class="footer-brand-title">@(_settings?.SalonLatinName ?? "HADIS BEAUTY")</div>
+                    <div class="footer-brand-subtitle">@(_settings?.SalonName ?? "سالن زیبایی حدیث")</div>
                 </div>
                 <p class="footer-about-short">
                     @(_settings?.AboutText ?? "تجربه‌ای لوکس، آرام و حرفه‌ای از خدمات زیبایی و مراقبت تخصصی در فضایی دلنشین و خصوصی با کادری مجرب.")
@@ -116,6 +116,7 @@
 
 @code {
     private Tbl_SalonSetting? _settings;
+    private string _monogram = "HB";
     private string _newsletterContact = "";
     private bool _newsletterSent = false;
 
@@ -125,6 +126,12 @@
         {
             var list = await Store.AllAsync<Tbl_SalonSetting>();
             _settings = list.FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(_settings?.SalonLatinName))
+            {
+                var parts = _settings.SalonLatinName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var initials = string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+                if (!string.IsNullOrWhiteSpace(initials)) _monogram = initials;
+            }
         }
         catch { }
     }
