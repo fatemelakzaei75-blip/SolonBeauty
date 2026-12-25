@@ -196,6 +196,7 @@
         }
         catch (JSDisconnectedException) { /* اتصال قطع شده است */ }
         catch (InvalidOperationException) { /* JS در دسترس نیست */ }
+        catch (JSException) { /* خطای اجرای اسکریپت — از پیش‌فرضِ عرض صفحه استفاده می‌شود */ }
 
         _sidebarStateLoaded = true;
         StateHasChanged();

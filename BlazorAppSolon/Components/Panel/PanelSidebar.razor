@@ -48,7 +48,7 @@
                     aria-controls="@ListId"
                     aria-label="@(Expanded ? "جمع کردن منو" : "باز کردن منو")"
                     title="@(Expanded ? "جمع کردن منو" : "باز کردن منو")">
-                <PanelNavIcons Name="chevron" />
+                <PanelNavIcons Name="@(Expanded ? "chevron" : "menu")" />
             </button>
         </div>
 

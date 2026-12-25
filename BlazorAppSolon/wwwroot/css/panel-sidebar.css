@@ -322,14 +322,26 @@
     transform: scaleX(-1);
 }
 
-/* در حالت Rail دکمه جمع‌کردن پنهان می‌شود (جای آن Tooltip و باز شدن با کلیک) */
-.panel-sidebar.is-rail .pnav-toggle {
-    opacity: 0;
-    pointer-events: none;
+/* اصلاح باگ: در حالت Rail دکمه تاگل باید کار کند.
+   نسخه پیشین آن را opacity:0 + pointer-events:none می‌کرد؛ نتیجه این بود که
+   پس از جمع‌شدن سایدبار (یا در پیش‌فرض تبلت/لپ‌تاپ که Rail است) هیچ راهی
+   برای بازکردن دوباره وجود نداشت و سایدبار قفل می‌ماند — یعنی همان علائم
+   «سایدبار باز نمی‌شود». حالا لوگو و دکمه تاگل (با آیکون منو) زیر هم می‌
+   نشینند و دکمه کاملاً کلیک‌پذیر است. */
+.panel-sidebar.is-rail .pnav-brand {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
 }
 
 .panel-sidebar.is-rail .pnav-logo {
     margin-inline: auto;
+}
+
+.panel-sidebar.is-rail .pnav-toggle {
+    margin-inline: auto;
+    opacity: 1;
+    pointer-events: auto;
 }
 
 /* ==========================================================================
