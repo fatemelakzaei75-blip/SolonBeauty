@@ -6,7 +6,7 @@
 
 <SeoHeader Model="_seo" />
 
-<PageBurn Title="درباره سالن زیبایی حدیث" />
+<PageBurn Title="@($"درباره {_settings?.SalonName ?? "سالن زیبایی حدیث"}")" />
 
 <!-- Hero درباره ما (بند ۴ سند) -->
 <section class="section about-hero-section">
@@ -70,7 +70,7 @@
                 <div class="map-placeholder">
                     <span class="map-pin">📍</span>
                     <div class="map-details">
-                        <h4>سالن زیبایی حدیث — زعفرانیه</h4>
+                        <h4>@(_settings?.SalonName ?? "سالن زیبایی حدیث") — زعفرانیه</h4>
                         <p>@(_settings?.Address ?? "خیابان مقدس اردبیلی، پلاک ۲۴")</p>
                         <a href="https://maps.google.com" target="_blank" rel="noopener" class="btn-solon red sm">
                             مسیریابی در گوگل مپ / نشان / بلد
@@ -88,22 +88,25 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _seo = Seo.GetGeneralPageSeo(
-            "درباره ما و تاریخچه سالن زیبایی حدیث",
-            "آشنایی با تاریخچه، ارزش‌ها، استانداردهای بهداشتی، کادر متخصص و فضای آرامش‌بخش سالن زیبایی حدیث زعفرانیه.",
-            "about",
-            Nav.BaseUri);
-
         try
         {
             var list = await Store.AllAsync<Tbl_SalonSetting>();
             _settings = list.FirstOrDefault();
-            if (_settings is not null)
-            {
-                var orgSchema = Seo.BuildLocalBusinessSchema(_settings, Nav.BaseUri);
-                _seo.JsonLd = $"[{_seo.JsonLd},{orgSchema}]";
-            }
         }
         catch { }
+
+        var salonName = _settings?.SalonName;
+        _seo = Seo.GetGeneralPageSeo(
+            $"درباره ما و تاریخچه {salonName ?? "سالن زیبایی حدیث"}",
+            $"آشنایی با تاریخچه، ارزش‌ها، استانداردهای بهداشتی، کادر متخصص و فضای آرامش‌بخش {salonName ?? "سالن زیبایی حدیث"} زعفرانیه.",
+            "about",
+            Nav.BaseUri,
+            salonName: salonName);
+
+        if (_settings is not null)
+        {
+            var orgSchema = Seo.BuildLocalBusinessSchema(_settings, Nav.BaseUri);
+            _seo.JsonLd = $"[{_seo.JsonLd},{orgSchema}]";
+        }
     }
 }

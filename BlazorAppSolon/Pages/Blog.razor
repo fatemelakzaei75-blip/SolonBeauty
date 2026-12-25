@@ -1,6 +1,7 @@
 @page "/blog"
 @using BlazorAppSolon.Data
 @inject NavigationManager Nav
+@inject IDataStore Store
 @inject DataCore.Interfaces.ISeoService Seo
 
 <SeoHeader Model="_seo" />
@@ -58,13 +59,18 @@
     private string _cat = "";
     private SeoMetadata _seo = new();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        string? salonName = null;
+        try { salonName = (await Store.AllAsync<Tbl_SalonSetting>()).FirstOrDefault()?.SalonName; } catch { }
+        var name = salonName ?? "سالن زیبایی حدیث";
+
         _seo = Seo.GetGeneralPageSeo(
             "وبلاگ و مقالات تخصصی زیبایی",
-            "جدیدترین مقالات آموزشی، مراقبت‌های بعد از کاشت ناخن، روتین‌های مراقبت از پوست و ترندهای رنگ مو توسط متخصصین سالن زیبایی حدیث.",
+            $"جدیدترین مقالات آموزشی، مراقبت‌های بعد از کاشت ناخن، روتین‌های مراقبت از پوست و ترندهای رنگ مو توسط متخصصین {name}.",
             "blog",
-            Nav.BaseUri);
+            Nav.BaseUri,
+            salonName: salonName);
     }
 
     private BlogPost? Featured => BlogCatalog.Posts.OrderByDescending(p => p.Date).FirstOrDefault();

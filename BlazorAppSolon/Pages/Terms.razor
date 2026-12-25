@@ -1,5 +1,8 @@
 @page "/terms"
 @inject NavigationManager Nav
+@using BlazorAppSolon.Data
+@using DataLayer.Entity
+@inject IDataStore Store
 @inject DataCore.Interfaces.ISeoService Seo
 
 <SeoHeader Model="_seo" />
@@ -26,12 +29,17 @@
 @code {
     private SeoMetadata _seo = new();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        string? salonName = null;
+        try { salonName = (await Store.AllAsync<Tbl_SalonSetting>()).FirstOrDefault()?.SalonName; } catch { }
+        var name = salonName ?? "سالن زیبایی حدیث";
+
         _seo = Seo.GetGeneralPageSeo(
-            "قوانین و مقررات سالن زیبایی حدیث",
-            "شرایط و ضوابط رزرو آنلاین، پرداخت بیعانه، لغو نوبت و استانداردهای بهداشتی مراجعین سالن زیبایی حدیث.",
+            $"قوانین و مقررات {name}",
+            $"شرایط و ضوابط رزرو آنلاین، پرداخت بیعانه، لغو نوبت و استانداردهای بهداشتی مراجعین {name}.",
             "terms",
-            Nav.BaseUri);
+            Nav.BaseUri,
+            salonName: salonName);
     }
 }

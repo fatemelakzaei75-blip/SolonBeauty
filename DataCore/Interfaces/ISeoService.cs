@@ -11,11 +11,11 @@ public interface ISeoService
 {
     SeoMetadata GetHomeSeo(Tbl_SalonSetting? settings, string baseUrl);
 
-    SeoMetadata GetServiceSeo(string slug, string title, string description, decimal price, string? image, string baseUrl);
+    SeoMetadata GetServiceSeo(string slug, string title, string description, decimal price, string? image, string baseUrl, string? salonName = null);
 
-    SeoMetadata GetBlogPostSeo(string slug, string title, string summary, string author, System.DateTime publishDate, string image, string baseUrl);
+    SeoMetadata GetBlogPostSeo(string slug, string title, string summary, string author, System.DateTime publishDate, string image, string baseUrl, string? salonName = null);
 
-    SeoMetadata GetGeneralPageSeo(string title, string description, string relativePath, string baseUrl, IEnumerable<BreadcrumbItem>? breadcrumbs = null);
+    SeoMetadata GetGeneralPageSeo(string title, string description, string relativePath, string baseUrl, IEnumerable<BreadcrumbItem>? breadcrumbs = null, string? salonName = null);
 
     SeoMetadata GetNoIndexSeo(string title);
 

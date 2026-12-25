@@ -1,0 +1,91 @@
+@using BlazorAppSolon.Data
+@using Microsoft.AspNetCore.Components.Forms
+@inject UploadService Uploader
+
+@* آپلود چند تصویر — مقدار به صورت لیست کاما-جدا (سازگار با فیلد «تصاویر اسلایدر هیرو (با کاما جدا شود)») *@
+
+<div class="upload-box">
+    <label class="upload-drop">
+        <InputFile OnChange="OnChange" accept="image/*" />
+        <span>📁 افزودن تصویر به اسلایدر (هر بار یک تصویر — حداکثر ۵ مگابایت)</span>
+    </label>
+
+    @if (_busy)
+    {
+        <div class="panel-alert">در حال آپلود...</div>
+    }
+    else if (_message is not null)
+    {
+        <div class="panel-alert @(_isError ? "error" : "")">@_message</div>
+    }
+
+    @if (_images.Count > 0)
+    {
+        <div class="image-list-grid">
+            @foreach (var (url, i) in _images.Select((u, i) => (u, i)))
+            {
+                <div class="upload-preview image-list-item">
+                    <img src="@url" alt="اسلاید @(i + 1)" />
+                    <div>
+                        <small class="hash-chip">اسلاید @(i + 1)</small>
+                        <button type="button" class="mini danger" @onclick="() => RemoveAt(i)">حذف</button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <small style="color:#8a7a66">هنوز تصویری ثبت نشده است؛ سایت از تصاویر پیش‌فرض استفاده می‌کند.</small>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public string Section { get; set; } = "hero";
+
+    private bool _busy, _isError;
+    private string? _message;
+    private List<string> _images = new();
+
+    protected override void OnParametersSet()
+    {
+        _images = (Value ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList();
+    }
+
+    private async Task OnChange(InputFileChangeEventArgs e)
+    {
+        _busy = true; _message = null; _isError = false;
+
+        var result = await Uploader.UploadAsync(e.File, Section);
+
+        _busy = false;
+        _isError = !result.Ok;
+        _message = result.Message;
+
+        if (result.Ok && result.Url is not null)
+        {
+            _images.Add(result.Url);
+            await NotifyChanged();
+        }
+    }
+
+    private async Task RemoveAt(int index)
+    {
+        if (index >= 0 && index < _images.Count)
+        {
+            _images.RemoveAt(index);
+            _message = null;
+            await NotifyChanged();
+        }
+    }
+
+    private async Task NotifyChanged()
+    {
+        Value = _images.Count == 0 ? "" : string.Join(",", _images);
+        await ValueChanged.InvokeAsync(Value);
+    }
+}

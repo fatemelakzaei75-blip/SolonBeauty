@@ -141,6 +141,10 @@
 
     private static readonly string[] ImageKeywords = { "pic", "image", "logo", "photo", "sample", "avatar" };
 
+    // فیلدهایی که «لیست تصویر» هستند (پسوند جمع Images دارند) نباید آپلودگر تکی بگیرند
+    private static bool IsImageListField(string name)
+        => name.EndsWith("Images", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// ایندکس ستونی که در حالت کارت موبایل به عنوان تیتر کارت نمایش داده می‌شود.
     /// اولین ستون غیرتصویری انتخاب می‌شود تا تیتر کارت متن باشد نه تصویر خالی.
@@ -155,7 +159,14 @@
     }
 
     private static bool IsImageField(string name)
-        => ImageKeywords.Any(k => name.Contains(k, StringComparison.OrdinalIgnoreCase));
+        => !IsImageListField(name) && ImageKeywords.Any(k => name.Contains(k, StringComparison.OrdinalIgnoreCase));
+
+    // فیلدهای متنی بلند که باید چندخطی (textarea) ویرایش شوند
+    private static readonly string[] LongTextKeywords = { "text", "message", "description", "address", "bio", "summary", "content" };
+
+    private static bool IsLongTextField(string name)
+        => LongTextKeywords.Any(k => name.Contains(k, StringComparison.OrdinalIgnoreCase))
+           && !IsImageField(name) && !IsImageListField(name);
 
     private static string Label(PropertyInfo p)
     {
@@ -491,7 +502,19 @@
             return;
         }
 
-        // ۹. فیلدهای تصویر
+        // ۹-الف. فیلدهای «چندتصویری» (مثل HeroSliderImages) — لیست کاما-جدا با آپلودگر چندتایی
+        if (type == typeof(string) && IsImageListField(p.Name))
+        {
+            builder.OpenComponent<BlazorAppSolon.Components.Panel.ImageListUpload>(0);
+            builder.AddAttribute(1, "Value", (string?)value);
+            builder.AddAttribute(2, "Section", ImageSection);
+            builder.AddAttribute(3, "ValueChanged",
+                EventCallback.Factory.Create<string?>(this, v => p.SetValue(_editing, v)));
+            builder.CloseComponent();
+            return;
+        }
+
+        // ۹-ب. فیلدهای تصویر تکی
         if (type == typeof(string) && IsImageField(p.Name))
         {
             builder.OpenComponent<BlazorAppSolon.Components.Panel.ImageUpload>(0);
@@ -560,6 +583,20 @@
             null => "",
             _ => value.ToString() ?? ""
         };
+
+        // متن‌های بلند (معرفی سالن، درباره ما، پیام‌ها، توضیحات) به‌جای input تک‌خطی،
+        // چندخطی (textarea) نمایش داده می‌شوند تا ویرایش آن‌ها عملی باشد
+        if (type == typeof(string) && IsLongTextField(p.Name))
+        {
+            builder.OpenElement(0, "textarea");
+            builder.AddAttribute(1, "class", "panel-input");
+            builder.AddAttribute(2, "rows", 4);
+            builder.AddAttribute(3, "value", text);
+            builder.AddAttribute(4, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this,
+                e => SetValue(p, type, e.Value?.ToString())));
+            builder.CloseElement();
+            return;
+        }
 
         builder.OpenElement(0, "input");
         builder.AddAttribute(1, "class", "panel-input");

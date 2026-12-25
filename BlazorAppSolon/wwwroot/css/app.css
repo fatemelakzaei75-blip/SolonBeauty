@@ -423,6 +423,23 @@ a { color: inherit; text-decoration: none; }
 }
 .panel-alert.error { background: #FBEDED; border-right-color: var(--accent-red); color: #8C2B2B; }
 
+/* پیام خارج از ساعت کاری در صفحه رزرو (متن آن از تنظیمات سالن می‌آید) */
+.off-hours-notice {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    background: #FFF7E8;
+    border: 1px solid #F0DFBE;
+    border-right: 3px solid #C6A46A;
+    color: #7A5B22;
+    padding: .8rem 1.1rem;
+    border-radius: 10px;
+    margin: 1rem 0;
+    font-size: .9rem;
+    line-height: 1.7;
+}
+.off-hours-icon { font-size: 1.2rem; }
+
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 900; }
 .modal-box {
     position: fixed; z-index: 901; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -2336,6 +2353,23 @@ img, svg, video {
     color: #1A1A1A;
 }
 
+/* لوگوی تصویری سالن (وقتی در تنظیمات «لوگوی سالن» ثبت شده باشد) */
+.brand-logo-img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+/* نشانگر وضعیت باز/بسته بودن سالن در نوار بالای سایت */
+.open-status {
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.open-status.open { color: #1B7F4B; }
+.open-status.closed { color: #B3402E; }
+
 /* ۲. دکمه همبرگری موبایل */
 .mobile-menu-toggle {
     display: none;
@@ -3041,4 +3075,22 @@ input[type="number"]::-webkit-inner-spin-button {
         border-bottom: none;
         padding: 14px 0;
     }
+}
+
+/* گرید تصاویر چندتایی (آپلودگر اسلایدر هیرو) */
+.image-list-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: .6rem;
+    margin-top: .6rem;
+}
+.image-list-item {
+    flex-direction: column;
+    align-items: stretch;
+}
+.image-list-item img {
+    width: 100%;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 8px;
 }

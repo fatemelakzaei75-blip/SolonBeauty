@@ -1,6 +1,7 @@
 @page "/gallery"
 @using BlazorAppSolon.Data
 @inject NavigationManager Nav
+@inject IDataStore Store
 @inject DataCore.Interfaces.ISeoService Seo
 
 <SeoHeader Model="_seo" />
@@ -44,13 +45,18 @@
     private PortfolioItem? _selected;
     private SeoMetadata _seo = new();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        string? salonName = null;
+        try { salonName = (await Store.AllAsync<Tbl_SalonSetting>()).FirstOrDefault()?.SalonName; } catch { }
+        var name = salonName ?? "سالن زیبایی حدیث";
+
         _seo = Seo.GetGeneralPageSeo(
-            "گالری نمونه کارها و تصاویر سالن زیبایی حدیث",
-            "مشاهده آلبوم تصاویر قبل و بعد، نمونه‌کارهای لاین‌های تخصصی ناخن، مو، میکاپ عروس، فیشال و فضای شیک سالن زیبایی حدیث.",
+            $"گالری نمونه کارها و تصاویر {name}",
+            $"مشاهده آلبوم تصاویر قبل و بعد، نمونه‌کارهای لاین‌های تخصصی ناخن، مو، میکاپ عروس، فیشال و فضای شیک {name}.",
             "gallery",
-            Nav.BaseUri);
+            Nav.BaseUri,
+            salonName: salonName);
     }
 
     private List<PortfolioItem> Items

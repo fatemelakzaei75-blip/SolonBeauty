@@ -152,16 +152,11 @@
         }
         catch { _inactiveNames = new(); }
 
-        _seo = Seo.GetGeneralPageSeo(
-            "خدمات تخصصی سالن زیبایی حدیث",
-            "معرفی و لیست کامل لاین‌های تخصصی آرایشی و زیبایی سالن حدیث شامل ناخن، رنگ و مو، میکاپ، فیشال و مژه.",
-            "services",
-            Nav.BaseUri);
-
+        Tbl_SalonSetting? s = null;
         try
         {
             var settings = await Store.AllAsync<Tbl_SalonSetting>();
-            var s = settings.FirstOrDefault();
+            s = settings.FirstOrDefault();
             if (s is not null)
             {
                 _isSingleLineMode = s.IsSingleLineMode;
@@ -170,6 +165,14 @@
             }
         }
         catch { }
+
+        var salonName = s?.SalonName;
+        _seo = Seo.GetGeneralPageSeo(
+            $"خدمات تخصصی {salonName ?? "سالن زیبایی حدیث"}",
+            $"معرفی و لیست کامل لاین‌های تخصصی آرایشی و زیبایی {salonName ?? "سالن زیبایی حدیث"} شامل ناخن، رنگ و مو، میکاپ، فیشال و مژه.",
+            "services",
+            Nav.BaseUri,
+            salonName: salonName);
     }
 
     private IEnumerable<ServicePage> GetFilteredServices()

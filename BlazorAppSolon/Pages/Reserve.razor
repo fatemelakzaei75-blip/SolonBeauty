@@ -17,6 +17,15 @@
     <div class="container" style="max-width:920px">
         <BreadcrumbNav Items="_seo.Breadcrumbs" />
 
+        <!-- پیام خارج از ساعت کاری (تنظیمات سالن — بند ۲۲): رزروهای قبلی برقرارند ولی کاربر آگاه می‌شود -->
+        @if (_offHoursNow && !string.IsNullOrWhiteSpace(_offHoursMessage))
+        {
+            <div class="off-hours-notice" role="alert">
+                <span class="off-hours-icon">🕐</span>
+                <span>@_offHoursMessage</span>
+            </div>
+        }
+
         <!-- نوار مراحل پیشرفت فرآیند رزرو طبق بند ۸ و ۱۲ سند -->
         <div class="booking-steps-bar">
             <div class="step-item @(_step >= 1 ? "active" : "") @(_step > 1 ? "done" : "")">
@@ -551,24 +560,44 @@
     private string _refId = "";
     private Tbl_Reservation? _createdReservation;
     private SeoMetadata _seo = new();
+    private bool _offHoursNow;
+    private string _offHoursMessage = "";
 
     protected override async Task OnInitializedAsync()
     {
-        _seo = Seo.GetGeneralPageSeo(
-            "رزرو آنلاین و هوشمند نوبت سالن زیبایی حدیث",
-            "سامانه رزرواسیون آنلاین نوبت سالن زیبایی حدیث با امکان انتخاب متخصص، لاین، تاریخ و ساعت دلخواه با پرداخت امن بیعانه.",
-            "reserve",
-            Nav.BaseUri);
-        // اطمینان از کنونیکال بودن آدرس و حذف پارامترهای تکراری مثل service و work در موتورهای جستجو
-        _seo.CanonicalUrl = $"{Nav.BaseUri.TrimEnd('/')}/reserve";
-
         _allStaff = await Store.AllAsync<Tbl_Personal>();
+        Tbl_SalonSetting? salonSettings = null;
         try
         {
             // وضعیت بازه‌ی غیرفعال‌سازی موقت خدمات (فهرست خدمات سالن)
             _inactiveNames = ServiceBookability.InactiveNames(await Store.AllAsync<Tbl_SalonSerice>());
+
+            // پیام خارج از ساعت کاری از تنظیمات سالن (بند ۲۲ سند)
+            salonSettings = (await Store.AllAsync<Tbl_SalonSetting>()).FirstOrDefault();
+            if (salonSettings is not null)
+            {
+                _offHoursMessage = salonSettings.OffHoursMessage;
+                if (salonSettings.OpeningHour != salonSettings.ClosingHour)
+                {
+                    var now = DateTime.Now.TimeOfDay;
+                    var openNow = salonSettings.OpeningHour < salonSettings.ClosingHour
+                        ? now >= salonSettings.OpeningHour && now < salonSettings.ClosingHour
+                        : now >= salonSettings.OpeningHour || now < salonSettings.ClosingHour;
+                    _offHoursNow = !openNow;
+                }
+            }
         }
         catch { _inactiveNames = new(); }
+
+        var salonName = salonSettings?.SalonName;
+        _seo = Seo.GetGeneralPageSeo(
+            $"رزرو آنلاین و هوشمند نوبت {salonName ?? "سالن زیبایی حدیث"}",
+            $"سامانه رزرواسیون آنلاین نوبت {salonName ?? "سالن زیبایی حدیث"} با امکان انتخاب متخصص، لاین، تاریخ و ساعت دلخواه با پرداخت امن بیعانه.",
+            "reserve",
+            Nav.BaseUri,
+            salonName: salonName);
+        // اطمینان از کنونیکال بودن آدرس و حذف پارامترهای تکراری مثل service و work در موتورهای جستجو
+        _seo.CanonicalUrl = $"{Nav.BaseUri.TrimEnd('/')}/reserve";
 
         var query = Nav.ToAbsoluteUri(Nav.Uri).Query.TrimStart('?');
         var q = query.Split('&', StringSplitOptions.RemoveEmptyEntries)

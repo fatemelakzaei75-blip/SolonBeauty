@@ -3,6 +3,7 @@
 @using DataCore.Interfaces
 @inject WorkCommunity Community
 @inject NavigationManager Nav
+@inject IDataStore Store
 @inject ISeoService Seo
 
 <SeoHeader Model="_seo" />
@@ -84,11 +85,16 @@
     {
         _loading = true;
         _selected = null;
+        string? salonName = null;
+        try { salonName = (await Store.AllAsync<Tbl_SalonSetting>()).FirstOrDefault()?.SalonName; } catch { }
+        var name = salonName ?? "سالن زیبایی حدیث";
+
         _seo = Seo.GetGeneralPageSeo(
             $"تگ {Name} — نمونه‌کارها و نظرات",
-            $"نمونه‌کارهای دارای تگ {Name} در سالن زیبایی حدیث به همراه نظرات مشتریان و امکان پرسیدن سوال.",
+            $"نمونه‌کارهای دارای تگ {Name} در {name} به همراه نظرات مشتریان و امکان پرسیدن سوال.",
             $"tag/{Name}",
-            Nav.BaseUri);
+            Nav.BaseUri,
+            salonName: salonName);
 
         _tagMap = await Community.TagsByTitleAsync();
         _works = await Community.WorksWithTagAsync(Name);

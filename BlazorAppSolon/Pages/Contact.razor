@@ -74,7 +74,7 @@
             <!-- سمت راست: شماره تماس، ایمیل، آدرس، اطلاعات سالن (بند ۵ سند) -->
             <div class="contact-info-card">
                 <div class="card-header">
-                    <h3>اطلاعات سالن زیبایی حدیث</h3>
+                    <h3>اطلاعات @(_settings?.SalonName ?? "سالن زیبایی حدیث")</h3>
                     <p>خوشحال می‌شویم میزبان شما در فضایی آرام و اختصاصی باشیم.</p>
                 </div>
 
@@ -158,23 +158,26 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _seo = Seo.GetGeneralPageSeo(
-            "تماس با سالن زیبایی حدیث و آدرس",
-            "آدرس دقیق، شماره تلفن‌های تماس، ساعات کاری و فرم ارتباط مستقیم با مدیریت سالن زیبایی حدیث واقع در زعفرانیه تهران.",
-            "contact",
-            Nav.BaseUri);
-
         try
         {
             var list = await Store.AllAsync<Tbl_SalonSetting>();
             _settings = list.FirstOrDefault();
-            if (_settings is not null)
-            {
-                var schema = Seo.BuildLocalBusinessSchema(_settings, Nav.BaseUri);
-                _seo.JsonLd = $"[{_seo.JsonLd},{schema}]";
-            }
         }
         catch { }
+
+        var salonName = _settings?.SalonName;
+        _seo = Seo.GetGeneralPageSeo(
+            $"تماس با {salonName ?? "سالن زیبایی حدیث"} و آدرس",
+            $"آدرس دقیق، شماره تلفن‌های تماس، ساعات کاری و فرم ارتباط مستقیم با مدیریت {salonName ?? "سالن زیبایی حدیث"} واقع در زعفرانیه تهران.",
+            "contact",
+            Nav.BaseUri,
+            salonName: salonName);
+
+        if (_settings is not null)
+        {
+            var schema = Seo.BuildLocalBusinessSchema(_settings, Nav.BaseUri);
+            _seo.JsonLd = $"[{_seo.JsonLd},{schema}]";
+        }
     }
 
     private async Task SubmitForm()

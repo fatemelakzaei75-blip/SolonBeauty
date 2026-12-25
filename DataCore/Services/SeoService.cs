@@ -46,8 +46,9 @@ public class SeoService : ISeoService
         };
     }
 
-    public SeoMetadata GetServiceSeo(string slug, string title, string description, decimal price, string? image, string baseUrl)
+    public SeoMetadata GetServiceSeo(string slug, string title, string description, decimal price, string? image, string baseUrl, string? salonName = null)
     {
+        salonName = string.IsNullOrWhiteSpace(salonName) ? DefaultSiteName : salonName;
         baseUrl = NormalizeBaseUrl(baseUrl);
         var url = $"{baseUrl}/services/{slug}";
         var imgUrl = string.IsNullOrWhiteSpace(image) ? $"{baseUrl}/img/hero.jpg" : (image.StartsWith("http") ? image : $"{baseUrl}/{image.TrimStart('/')}");
@@ -66,10 +67,10 @@ public class SeoService : ISeoService
 
         return new SeoMetadata
         {
-            Title = $"{title} | خدمات تخصصی سالن زیبایی حدیث",
+            Title = $"{title} | خدمات تخصصی {salonName}",
             Description = description,
             CanonicalUrl = url,
-            OgTitle = $"{title} | سالن زیبایی حدیث",
+            OgTitle = $"{title} | {salonName}",
             OgDescription = description,
             OgUrl = url,
             OgImage = imgUrl,
@@ -80,8 +81,9 @@ public class SeoService : ISeoService
         };
     }
 
-    public SeoMetadata GetBlogPostSeo(string slug, string title, string summary, string author, DateTime publishDate, string image, string baseUrl)
+    public SeoMetadata GetBlogPostSeo(string slug, string title, string summary, string author, DateTime publishDate, string image, string baseUrl, string? salonName = null)
     {
+        salonName = string.IsNullOrWhiteSpace(salonName) ? DefaultSiteName : salonName;
         baseUrl = NormalizeBaseUrl(baseUrl);
         var url = $"{baseUrl}/blog/{slug}";
         var imgUrl = string.IsNullOrWhiteSpace(image) ? $"{baseUrl}/img/hero.jpg" : (image.StartsWith("http") ? image : $"{baseUrl}/{image.TrimStart('/')}");
@@ -99,7 +101,7 @@ public class SeoService : ISeoService
 
         return new SeoMetadata
         {
-            Title = $"{title} | وبلاگ سالن زیبایی حدیث",
+            Title = $"{title} | وبلاگ {salonName}",
             Description = summary,
             CanonicalUrl = url,
             OgTitle = title,
@@ -113,8 +115,9 @@ public class SeoService : ISeoService
         };
     }
 
-    public SeoMetadata GetGeneralPageSeo(string title, string description, string relativePath, string baseUrl, IEnumerable<BreadcrumbItem>? breadcrumbs = null)
+    public SeoMetadata GetGeneralPageSeo(string title, string description, string relativePath, string baseUrl, IEnumerable<BreadcrumbItem>? breadcrumbs = null, string? salonName = null)
     {
+        salonName = string.IsNullOrWhiteSpace(salonName) ? DefaultSiteName : salonName;
         baseUrl = NormalizeBaseUrl(baseUrl);
         var cleanPath = relativePath.TrimStart('/');
         var url = string.IsNullOrEmpty(cleanPath) ? $"{baseUrl}/" : $"{baseUrl}/{cleanPath}";
@@ -129,10 +132,10 @@ public class SeoService : ISeoService
 
         return new SeoMetadata
         {
-            Title = $"{title} | سالن زیبایی حدیث",
+            Title = $"{title} | {salonName}",
             Description = description,
             CanonicalUrl = url,
-            OgTitle = $"{title} | سالن زیبایی حدیث",
+            OgTitle = $"{title} | {salonName}",
             OgDescription = description,
             OgUrl = url,
             OgImage = $"{baseUrl}/img/hero.jpg",

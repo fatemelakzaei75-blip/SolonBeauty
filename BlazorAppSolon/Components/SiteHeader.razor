@@ -16,7 +16,7 @@
                         <circle cx="12" cy="12" r="4" />
                         <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
                     </svg>
-                    <span>@@hadisbeauty.salon</span>
+                    <span>@_instagramHandle</span>
                 </a>
                 <a href="@_telegram" target="_blank" rel="noopener" title="تلگرام">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
@@ -25,11 +25,18 @@
                 </a>
             </div>
 
-            <!-- وسط: اطلاعات ساعت کاری و تماس سریع -->
+            <!-- وسط: اطلاعات ساعت کاری و تماس سریع — هر دو از تنظیمات سالن خوانده می‌شوند -->
             <div class="topbar-info">
-                <span>ساعات کاری: ۰۹:۰۰ الی ۲۱:۰۰</span>
+                <span>@_workingHours</span>
+                @if (_isOpenNow is not null)
+                {
+                    <span class="dot-separator">•</span>
+                    <span class="open-status @(_isOpenNow == true ? "open" : "closed")">
+                        @(_isOpenNow == true ? "🟢 اکنون باز است" : "🔴 اکنون بسته است")
+                    </span>
+                }
                 <span class="dot-separator">•</span>
-                <a href="tel:+982112345678" dir="ltr">۰۲۱-۱۲۳۴۵۶۷۸</a>
+                <a href="@_phoneHref" dir="ltr">@_phoneDisplay</a>
             </div>
 
             <!-- سمت چپ: لینک مستقیم ورود به پنل کاربری -->
@@ -62,9 +69,17 @@
                 </svg>
             </button>
 
-            <!-- لوگوی متنی سالن در موبایل و دسکتاپ -->
+            <!-- لوگوی سالن در موبایل و دسکتاپ: اگر تصویر لوگو ثبت شده باشد نمایش داده می‌شود،
+                 در غیر این صورت مونوگرام متنی -->
             <a href="" class="navbar-brand-title">
-                <span class="brand-monogram">@_monogram</span>
+                @if (!string.IsNullOrWhiteSpace(_logoUrl))
+                {
+                    <img class="brand-logo-img" src="@_logoUrl" alt="@_salonName" width="40" height="40" />
+                }
+                else
+                {
+                    <span class="brand-monogram">@_monogram</span>
+                }
                 <span class="brand-name">@_salonName</span>
             </a>
 
@@ -133,7 +148,14 @@
     <div class="mobile-drawer-sheet @(_mobileMenuOpen ? "open" : "")">
         <div class="drawer-header">
             <div class="drawer-brand">
-                <span class="brand-monogram">@_monogram</span>
+                @if (!string.IsNullOrWhiteSpace(_logoUrl))
+                {
+                    <img class="brand-logo-img" src="@_logoUrl" alt="@_salonName" width="40" height="40" />
+                }
+                else
+                {
+                    <span class="brand-monogram">@_monogram</span>
+                }
                 <div>
                     <strong>@_salonName</strong>
                     <small>تجربه لوکس و مدرن</small>
@@ -208,8 +230,8 @@
         </nav>
 
         <div class="drawer-footer">
-            <a href="tel:+982112345678" class="drawer-call-btn">
-                📞 تماس سریع: ۰۲۱-۱۲۳۴۵۶۷۸
+            <a href="@_phoneHref" class="drawer-call-btn">
+                📞 تماس سریع: @_phoneDisplay
             </a>
         </div>
     </div>
@@ -224,8 +246,14 @@
     private string _salonName = "سالن زیبایی حدیث";
     private string _salonLatinName = "Hadis Beauty";
     private string _monogram = "HB";
+    private string? _logoUrl;
     private string _instagram = "https://instagram.com/hadisbeauty.salon";
     private string _telegram = "https://t.me/hadisbeauty";
+    private string _instagramHandle = "@@hadisbeauty.salon";
+    private string _workingHours = "ساعات کاری: ۰۹:۰۰ الی ۲۱:۰۰";
+    private string _phoneDisplay = "۰۲۱-۱۲۳۴۵۶۷۸";
+    private string _phoneHref = "tel:+982112345678";
+    private bool? _isOpenNow;
 
     // قفل اسکرول پس‌زمینه هنگام باز بودن منوی کشویی یا مودال جستجو،
     // تا کاربر موبایل پشت لایه باز شده هم اسکرول نکند.
@@ -283,11 +311,73 @@
                 if (!string.IsNullOrWhiteSpace(s.SalonName)) _salonName = s.SalonName;
                 if (!string.IsNullOrWhiteSpace(s.SalonLatinName)) _salonLatinName = s.SalonLatinName;
                 _monogram = BuildMonogram(_salonLatinName);
-                if (!string.IsNullOrWhiteSpace(s.InstagramUrl)) _instagram = s.InstagramUrl;
+                if (!string.IsNullOrWhiteSpace(s.LogoUrl)) _logoUrl = s.LogoUrl;
+                if (!string.IsNullOrWhiteSpace(s.InstagramUrl))
+                {
+                    _instagram = s.InstagramUrl;
+                    _instagramHandle = BuildInstagramHandle(s.InstagramUrl);
+                }
                 if (!string.IsNullOrWhiteSpace(s.TelegramUrl)) _telegram = s.TelegramUrl;
+
+                // ساعات کاری نمایشی؛ در نبود مقدار از ساعت شروع/پایان ساخته می‌شود
+                _workingHours = !string.IsNullOrWhiteSpace(s.WorkingHoursDisplay)
+                    ? $"ساعات کاری: {s.WorkingHoursDisplay}"
+                    : $"ساعات کاری: {ToPersianTime(s.OpeningHour)} الی {ToPersianTime(s.ClosingHour)}";
+
+                // تلفن ثابت برای نمایش و لینک تماس
+                if (!string.IsNullOrWhiteSpace(s.PhoneLandline))
+                {
+                    _phoneDisplay = s.PhoneLandline;
+                    _phoneHref = "tel:" + ToAsciiDigits(s.PhoneLandline).Replace("-", "").Replace(" ", "");
+                }
+
+                // وضعیت باز/بسته بودن سالن از روی ساعت شروع و پایان فعالیت
+                _isOpenNow = IsOpenNow(s.OpeningHour, s.ClosingHour);
             }
         }
         catch { }
+    }
+
+    /// <summary>وضعیت باز/بسته بودن سالن بر اساس ساعت شروع و پایان فعالیت (پشتیبانی از بازه‌های شبانه)</summary>
+    private static bool? IsOpenNow(TimeSpan open, TimeSpan close)
+    {
+        if (open == close) return null; // بازه نامشخص — چیزی نمایش داده نمی‌شود
+        var now = DateTime.Now.TimeOfDay;
+        return open < close
+            ? now >= open && now < close
+            : now >= open || now < close; // بازه شبانه (مثلاً ۲۰ تا ۲)
+    }
+
+    /// <summary>ساعت را به شکل ۰۹:۰۰ فارسی برمی‌گرداند</summary>
+    private static string ToPersianTime(TimeSpan t)
+        => $"{ToPersianDigits(t.Hours.ToString("00"))}:{ToPersianDigits(t.Minutes.ToString("00"))}";
+
+    private static string ToPersianDigits(string s)
+    {
+        var fa = new[] { '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹' };
+        return new string(s.Select(c => char.IsDigit(c) ? fa[c - '0'] : c).ToArray());
+    }
+
+    /// <summary>ارقام فارسی/عربی را به لاتین تبدیل می‌کند (برای لینک tel:)</summary>
+    private static string ToAsciiDigits(string s)
+    {
+        var sb = new System.Text.StringBuilder(s.Length);
+        foreach (var c in s)
+        {
+            if (c is >= '۰' and <= '۹') sb.Append((char)('0' + (c - '۰')));
+            else if (c is >= '٠' and <= '٩') sb.Append((char)('0' + (c - '٠')));
+            else sb.Append(c);
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>نام کاربری اینستاگرام را از URL می‌سازد تا متن نمایشی همگام با لینک باشد</summary>
+    private static string BuildInstagramHandle(string url)
+    {
+        var trimmed = url.TrimEnd('/');
+        var idx = trimmed.LastIndexOf('/');
+        var handle = idx >= 0 ? trimmed[(idx + 1)..] : trimmed;
+        return string.IsNullOrWhiteSpace(handle) ? "@@hadisbeauty.salon" : "@@" + handle;
     }
 
     /// <summary>مونوگرام دوحرفی از نام لاتین سالن؛ در نبود نام لاتین همان HB می‌ماند.</summary>

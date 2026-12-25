@@ -1,5 +1,9 @@
 @inherits LayoutComponentBase
 @using BlazorAppSolon.Components
+@using BlazorAppSolon.Data
+@using DataLayer.Entity
+@inject IDataStore Store
+@inject IJSRuntime JS
 
 <SiteHeader />
 
@@ -11,3 +15,23 @@
 
 <!-- نوار ناوبری پایین صفحه مخصوص موبایل (Bottom Navigation) -->
 <MobileBottomNav />
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        // اعمال تم انتخاب‌شده‌ی سالن روی کل سایت (بند ۲۳ سند).
+        // پیش‌تر تم فقط داخل پنل ادمین اعمال می‌شد و سایت عمومی همیشه
+        // ظاهر پیش‌فرض را داشت؛ حالا ذخیره‌ی «تم فعال نرم‌افزار» در تنظیمات
+        // مستقیماً روی سایت دیده می‌شود.
+        try
+        {
+            var settings = await Store.AllAsync<Tbl_SalonSetting>();
+            var theme = settings.FirstOrDefault()?.Theme;
+            if (!string.IsNullOrWhiteSpace(theme))
+            {
+                await JS.InvokeVoidAsync("document.documentElement.setAttribute", "data-theme", theme);
+            }
+        }
+        catch { /* در نبود سرویس، ظاهر پیش‌فرض باقی می‌ماند */ }
+    }
+}
