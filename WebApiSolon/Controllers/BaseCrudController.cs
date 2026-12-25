@@ -86,6 +86,13 @@ public abstract class BaseCrudController<TEntity> : BaseApiController where TEnt
     }
 
     /// <summary>
+    /// قلاب اعتبارسنجی قبل از ثبت/ویرایش. خروجی: پیام خطا یا null (مجاز).
+    /// existingTc برای ویرایش برابر شناسه‌ی رکورد و در ثبت جدید null است.
+    /// </summary>
+    protected virtual Task<string?> ValidateEntityAsync(TEntity entity, Guid? existingTc, CancellationToken ct)
+        => Task.FromResult<string?>(null);
+
+    /// <summary>
     /// ثبت رکورد جدید
     /// </summary>
     [HttpPost]
@@ -96,6 +103,12 @@ public abstract class BaseCrudController<TEntity> : BaseApiController where TEnt
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);
+        }
+
+        var validationError = await ValidateEntityAsync(entity, null, ct);
+        if (validationError is not null)
+        {
+            return BadRequest(new { Success = false, Message = validationError });
         }
 
         entity.ID = 0;
@@ -134,6 +147,12 @@ public abstract class BaseCrudController<TEntity> : BaseApiController where TEnt
         if (current is null)
         {
             return NotFound(new { Success = false, Message = "رکورد یافت نشد" });
+        }
+
+        var validationError = await ValidateEntityAsync(entity, current.Tc, ct);
+        if (validationError is not null)
+        {
+            return BadRequest(new { Success = false, Message = validationError });
         }
 
         entity.ID = current.ID;

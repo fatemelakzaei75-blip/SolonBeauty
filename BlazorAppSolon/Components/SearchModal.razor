@@ -72,11 +72,13 @@
     private string _query = "";
     private List<Tbl_Personal> _staff = new();
     private List<Tbl_SalonSerice> _services = new();
+    private List<ServicePage> _lines = new();
 
     protected override async Task OnInitializedAsync()
     {
         _staff = await Store.AllAsync<Tbl_Personal>();
         _services = await Store.AllAsync<Tbl_SalonSerice>();
+        _lines = (await SalonLines.LoadAsync(Store)).Lines;
     }
 
     private void SelectTag(string tag) => _query = tag;
@@ -102,7 +104,7 @@
         var list = new List<SearchResult>();
 
         // جستجو در خدمات
-        foreach (var s in PortfolioCatalog.Services)
+        foreach (var s in _lines)
         {
             if (s.Title.Contains(q, StringComparison.OrdinalIgnoreCase) || s.Intro.Contains(q, StringComparison.OrdinalIgnoreCase))
             {
@@ -121,7 +123,7 @@
         }
 
         // جستجو در نمونه کارها
-        foreach (var w in PortfolioCatalog.All())
+        foreach (var w in PortfolioCatalog.All().Where(i => _lines.Any(l => l.Slug == i.ServiceSlug)))
         {
             if (w.Title.Contains(q, StringComparison.OrdinalIgnoreCase) || w.Description.Contains(q, StringComparison.OrdinalIgnoreCase) || w.Personal.Contains(q, StringComparison.OrdinalIgnoreCase))
             {

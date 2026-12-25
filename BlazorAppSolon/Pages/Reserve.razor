@@ -75,7 +75,7 @@
                     <div class="form-field" style="grid-column:1/-1">
                         <label>انتخاب لاین یا خدمت سالن <span class="req">*</span></label>
                         <select class="panel-input" @bind="_selectedServiceSlug" @bind:after="OnServiceChanged">
-                            @foreach (var s in PortfolioCatalog.Services)
+                            @foreach (var s in _lines)
                             {
                                 <option value="@s.Slug">@s.Title (شروع از @s.FromPrice.ToString("#,0") تومان)@(ServiceBookability.IsInactive(_inactiveNames, s.Title) ? " — غیرفعال" : "")</option>
                             }
@@ -369,7 +369,7 @@
                         @(_step == 1 ? "خدمت انتخابی:" : _step == 2 ? "زمان نوبت:" : "مبلغ بیعانه:")
                     </span>
                     <strong class="sticky-info-val">
-                        @(_step == 1 ? (PortfolioCatalog.ServiceBySlug(_selectedServiceSlug)?.Title ?? "کاشت ناخن")
+                        @(_step == 1 ? (LineBySlug(_selectedServiceSlug)?.Title ?? _selectedServiceName)
                           : _step == 2 ? $"{PersianDateHelper.ToShamsi(_selectedDate)} ({_selectedTime.ToString(@"hh\:mm")})"
                           : $"{_payableAmount.ToString("#,0")} تومان")
                     </strong>
@@ -516,8 +516,9 @@
     private bool _busy = false;
 
     // مرحله ۱
-    private string _selectedServiceSlug = "nail";
-    private string _selectedServiceName = "کاشت ناخن";
+    private List<ServicePage> _lines = new();
+    private string _selectedServiceSlug = "";
+    private string _selectedServiceName = "";
     private Guid _selectedStaffTc;
     private string _selectedStaffName = "سارا محمدی";
     private Tbl_Personal? _selectedStaff;
@@ -567,6 +568,10 @@
     {
         _allStaff = await Store.AllAsync<Tbl_Personal>();
         Tbl_SalonSetting? salonSettings = null;
+        // فقط لاین‌های فعال سالن قابل انتخاب/رزرو هستند (در تک‌لاینه فقط یک لاین)
+        _lines = (await SalonLines.LoadAsync(Store)).Lines;
+        _selectedServiceSlug = _lines.FirstOrDefault()?.Slug ?? string.Empty;
+        _selectedServiceName = _lines.FirstOrDefault()?.Title ?? string.Empty;
         try
         {
             // وضعیت بازه‌ی غیرفعال‌سازی موقت خدمات (فهرست خدمات سالن)
@@ -605,12 +610,15 @@
                      .Where(p => p.Length == 2)
                      .ToDictionary(p => p[0], p => Uri.UnescapeDataString(p[1]));
 
-        if (q.TryGetValue("service", out var s) && PortfolioCatalog.ServiceBySlug(s) is not null)
+        if (q.TryGetValue("service", out var s) && LineBySlug(s) is not null)
             _selectedServiceSlug = s;
 
         if (q.TryGetValue("work", out var w) && Guid.TryParse(w, out var tc))
         {
             _selectedWork = PortfolioCatalog.ByTc(tc);
+            // نمونه‌کار لاین غیرفعال در تک‌لاینه قابل رزرو نیست
+            if (_selectedWork is not null && LineBySlug(_selectedWork.ServiceSlug) is null)
+                _selectedWork = null;
             if (_selectedWork is not null)
             {
                 _selectedServiceSlug = _selectedWork.ServiceSlug;
@@ -623,9 +631,12 @@
         GenerateSlots();
     }
 
+    private ServicePage? LineBySlug(string? slug)
+        => _lines.FirstOrDefault(l => l.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase));
+
     private void OnServiceChanged()
     {
-        var svc = PortfolioCatalog.ServiceBySlug(_selectedServiceSlug);
+        var svc = LineBySlug(_selectedServiceSlug);
         if (svc is not null)
         {
             _selectedServiceName = svc.Title;
@@ -645,15 +656,20 @@
 
     private IEnumerable<Tbl_Personal> GetStaffForSelectedService()
     {
-        var slug = _selectedServiceSlug;
-        return _allStaff.Where(s =>
-            (slug == "nail" && s.Line.Contains("ناخن")) ||
-            (slug == "hair" && s.Line.Contains("مو")) ||
-            (slug == "bride" && (s.Line.Contains("عروس") || s.Line.Contains("میکاپ"))) ||
-            (slug == "skin" && (s.Line.Contains("پوست") || s.Line.Contains("فیشال"))) ||
-            (slug == "lash" && (s.Line.Contains("مژه") || s.Line.Contains("ابرو")))
-        );
+        var keys = StaffKeywords(_selectedServiceSlug, LineBySlug(_selectedServiceSlug)?.Title);
+        return _allStaff.Where(s => keys.Any(k => s.Line.Contains(k, StringComparison.OrdinalIgnoreCase)));
     }
+
+    /// <summary>کلیدواژه‌های تخصص پرسنل برای هر لاین (لاین‌های جدید با نام خودشان تطبیق داده می‌شوند)</summary>
+    private static string[] StaffKeywords(string slug, string? title) => slug switch
+    {
+        "nail" => new[] { "ناخن" },
+        "hair" => new[] { "مو" },
+        "bride" => new[] { "عروس", "میکاپ" },
+        "skin" => new[] { "پوست", "فیشال" },
+        "lash" => new[] { "مژه", "ابرو" },
+        _ => string.IsNullOrWhiteSpace(title) ? Array.Empty<string>() : new[] { title },
+    };
 
     private void SelectStaff(Tbl_Personal s)
     {

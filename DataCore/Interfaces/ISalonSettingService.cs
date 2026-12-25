@@ -16,5 +16,11 @@ public interface ISalonSettingService
 
     Task<bool> UpdateEntityAsync(Guid tc, Tbl_SalonSetting model, CancellationToken ct = default);
 
+    /// <summary>
+    /// در حالت تک‌لاینه بیش از یک لاین (دسته‌بندی) فعال نمی‌تواند وجود داشته باشد.
+    /// خروجی: پیام خطا، یا null اگر ذخیره مجاز است.
+    /// </summary>
+    Task<string?> SingleLineViolationAsync(bool singleLine, CancellationToken ct = default);
+
     Task<bool> DeleteSettingsAsync(Guid tc, CancellationToken ct = default);
 }

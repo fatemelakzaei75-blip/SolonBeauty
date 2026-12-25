@@ -90,7 +90,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _services = await Store.AllAsync<Tbl_SalonSerice>();
+        _services = SalonLines.BookableServices(await Store.AllAsync<Tbl_Category>(), await Store.AllAsync<Tbl_SalonSerice>());
         _serviceNames = _services.Select(s => s.ServiceName).ToList();
         _service = _services.FirstOrDefault()?.ServiceName ?? "";
         await LoadAsync();

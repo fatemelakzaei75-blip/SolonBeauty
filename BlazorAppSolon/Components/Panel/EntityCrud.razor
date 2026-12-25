@@ -386,7 +386,7 @@
         var ok = _isNew ? await Store.AddAsync(_editing) : await Store.UpdateAsync(_editing);
         if (!ok)
         {
-            _message = "❌ ذخیره‌سازی ناموفق بود";
+            _message = $"❌ ذخیره‌سازی ناموفق بود{(string.IsNullOrWhiteSpace(Store.LastError) ? "" : $": {Store.LastError}")}";
         }
         else if (!Store.IsOnline)
         {

@@ -102,9 +102,53 @@
             <div class="setting-item-block">
                 <label><strong>ساختار سالن:</strong></label>
                 <div class="theme-buttons-group">
-                    <button class="theme-chip @(!_isSingleLineMode ? "active" : "")" @onclick="@(() => SetSalonStructure(false))">🏢 چندلاینه (همه خدمات)</button>
-                    <button class="theme-chip @(_isSingleLineMode ? "active" : "")" @onclick="@(() => SetSalonStructure(true))">💅 تک‌لاینه (فقط نمونه کار)</button>
+                    <button class="theme-chip @(!_isSingleLineMode ? "active" : "")" @onclick="@(() => SetMultiLine())">🏢 چندلاینه (همه لاین‌های فعال)</button>
+                    <button class="theme-chip @(_isSingleLineMode ? "active" : "")" @onclick="@(() => OpenSingleLineModal())">💅 تک‌لاینه (یک لاین فعال)</button>
                 </div>
+                <p class="panel-subtitle" style="margin-top:.6rem">
+                    @if (_isSingleLineMode)
+                    {
+                        <span>حالت تک‌لاینه فعال است. لاین فعال: <strong>@(_activeLineName ?? "تعیین نشده")</strong></span>
+                        <button class="btn-solon ghost sm" style="margin-inline-start:.6rem" @onclick="OpenSingleLineModal">تغییر لاین فعال</button>
+                    }
+                    else
+                    {
+                        <span>حالت چندلاینه: همه لاین‌های فعال در سایت نمایش داده می‌شوند. برای افزودن لاین جدید، در «دسته‌بندی خدمات» و «فهرست خدمات» ثبت کنید.</span>
+                    }
+                </p>
+                @if (_showLineModal)
+                {
+                    <div class="modal-backdrop" @onclick="CloseLineModal"></div>
+                    <div class="modal-box" role="dialog">
+                        <h3>انتخاب لاین فعال برای حالت تک‌لاینه</h3>
+                        <div class="panel-alert" style="margin-bottom:1rem">
+                            <strong>تک‌لاینه یعنی چه؟</strong>
+                            <p style="margin:.4rem 0 0; line-height:1.9">
+                                سالن فقط با <strong>یک لاین</strong> کار می‌کند. فقط همان لاین در صفحه اصلی، صفحه خدمات، گالری، جستجو، منو و رزرو آنلاین نمایش داده می‌شود
+                                و فقط خدمات همان لاین قابل رزرو هستند. بقیه لاین‌ها <strong>غیرفعال</strong> می‌شوند؛ اطلاعاتشان حذف نمی‌شود و بعداً می‌توانید دوباره فعال کنید،
+                                اما در حالت تک‌لاینه همزمان فقط یک لاین فعال مجاز است.
+                            </p>
+                        </div>
+                        @if (!string.IsNullOrEmpty(_lineModalMsg))
+                        {
+                            <div class="panel-alert warn" style="margin-bottom:1rem">@_lineModalMsg</div>
+                        }
+                        <div style="display:flex; flex-direction:column; gap:.6rem">
+                            @foreach (var c in _lineCandidates)
+                            {
+                                var picked = _pickedLineTc == c.Tc;
+                                <label class="theme-chip @(picked ? "active" : "")" style="display:flex; align-items:center; gap:.7rem; cursor:pointer; justify-content:flex-start">
+                                    <input type="radio" name="single-line" checked="@picked" @onchange="@(() => _pickedLineTc = c.Tc)" />
+                                    <span><strong>@c.CategoryName</strong> — @(_lineServiceCounts.GetValueOrDefault(c.Tc)) خدمت @(c.IsActive ? "(فعلی)" : "")</span>
+                                </label>
+                            }
+                        </div>
+                        <div style="display:flex; gap:.6rem; justify-content:flex-end; margin-top:1.4rem">
+                            <button class="btn-solon ghost sm" @onclick="CloseLineModal">انصراف</button>
+                            <button class="btn-solon sm" disabled="@(_pickedLineTc is null || _busy)" @onclick="ApplySingleLineAsync">تأیید و غیرفعال‌کردن بقیه لاین‌ها</button>
+                        </div>
+                    </div>
+                }
             </div>
 
             <!-- ساعات کاری فعالیت نرم‌افزار (بند ۲۲ سند) -->
@@ -462,6 +506,7 @@
             {
                 _activeTheme = s.Theme;
                 _isSingleLineMode = s.IsSingleLineMode;
+                _activeLineName = (await Store.AllAsync<Tbl_Category>()).FirstOrDefault(c => c.IsActive && !c.IsDelete)?.CategoryName;
                 _openingTime = DateTime.Today.Add(s.OpeningHour);
                 _closingTime = DateTime.Today.Add(s.ClosingHour);
             }
@@ -497,20 +542,113 @@
             : "⚠️ قالب اعمال شد اما فقط در حافظه‌ی مرورگر ذخیره شد؛ سرویس در دسترس نیست و در سایت دیده نمی‌شود.";
     }
 
-    private async Task SetSalonStructure(bool singleLine)
+    private string? _activeLineName;
+    private bool _showLineModal;
+    private string? _lineModalMsg;
+    private List<Tbl_Category> _lineCandidates = new();
+    private Dictionary<Guid, int> _lineServiceCounts = new();
+    private Guid? _pickedLineTc;
+
+    private async Task SetMultiLine()
     {
-        _isSingleLineMode = singleLine;
+        if (!_isSingleLineMode) return;
         var s = (await Store.AllAsync<Tbl_SalonSetting>()).FirstOrDefault();
         var saved = false;
         if (s is not null)
         {
-            s.IsSingleLineMode = singleLine;
+            s.IsSingleLineMode = false;
             saved = await Store.UpdateAsync(s);
         }
-        var structLabel = singleLine ? "«تک‌لاینه»" : "«چندلاینه»";
+        _isSingleLineMode = false;
         _settingsMsg = Store.IsOnline && saved
-            ? $"✅ ساختار سالن به {structLabel} تغییر یافت و در سرور ذخیره شد؛ سایت به‌روزرسانی می‌شود."
-            : $"⚠️ ساختار به {structLabel} تغییر کرد اما فقط در حافظه‌ی مرورگر ذخیره شد؛ سرویس در دسترس نیست و در سایت دیده نمی‌شود.";
+            ? "✅ حالت چندلاینه فعال شد. حالا می‌توانید در «دسته‌بندی خدمات» و «فهرست خدمات»، لاین‌های جدید ثبت کنید. وضعیت فعال/غیرفعال لاین‌های قبلی تغییر نکرد."
+            : $"⚠️ تغییر حالت ذخیره نشد: {Store.LastError ?? "سرویس در دسترس نیست"}";
+    }
+
+    private async Task OpenSingleLineModal()
+    {
+        _settingsMsg = null;
+        var cats = (await Store.AllAsync<Tbl_Category>()).Where(c => !c.IsDelete).OrderBy(c => c.RegisterData).ToList();
+        if (cats.Count == 0)
+        {
+            _settingsMsg = "⚠️ هنوز لاینی (دسته‌بندی خدمات) تعریف نشده است. ابتدا از «دسته‌بندی خدمات» حداقل یک لاین ثبت کنید.";
+            return;
+        }
+
+        var services = await Store.AllAsync<Tbl_SalonSerice>();
+        _lineServiceCounts = services.Where(s => !s.IsDelete)
+            .GroupBy(s => s.CategoryTC)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        // اگر فقط یک لاین وجود دارد، انتخاب بدیهی است؛ بدون نمایش مودال
+        if (cats.Count == 1)
+        {
+            await ApplySingleLineCoreAsync(cats[0]);
+            return;
+        }
+
+        _lineCandidates = cats;
+        _pickedLineTc = cats.Where(c => c.IsActive).Select(c => (Guid?)c.Tc).FirstOrDefault();
+        _lineModalMsg = null;
+        _showLineModal = true;
+    }
+
+    private void CloseLineModal()
+    {
+        _showLineModal = false;
+        _lineModalMsg = null;
+    }
+
+    private async Task ApplySingleLineAsync()
+    {
+        if (_pickedLineTc is null) return;
+        var chosen = _lineCandidates.FirstOrDefault(c => c.Tc == _pickedLineTc.Value);
+        if (chosen is null) return;
+        _busy = true;
+        try
+        {
+            await ApplySingleLineCoreAsync(chosen);
+            _showLineModal = false;
+        }
+        finally { _busy = false; }
+    }
+
+    /// <summary>
+    /// ترتیب ذخیره مهم است: ابتدا بقیه لاین‌ها غیرفعال و لاین انتخابی فعال می‌شود،
+    /// سپس حالت تک‌لاینه ذخیره می‌شود تا قاعده‌ی «حداکثر یک لاین فعال» سمت سرور نقض نشود.
+    /// </summary>
+    private async Task ApplySingleLineCoreAsync(Tbl_Category chosen)
+    {
+        var all = (await Store.AllAsync<Tbl_Category>()).Where(c => !c.IsDelete).ToList();
+        var failed = false;
+
+        foreach (var other in all.Where(c => c.Tc != chosen.Tc && c.IsActive))
+        {
+            other.IsActive = false;
+            failed |= !await Store.UpdateAsync(other);
+        }
+
+        var target = all.FirstOrDefault(c => c.Tc == chosen.Tc) ?? chosen;
+        if (!target.IsActive)
+        {
+            target.IsActive = true;
+            failed |= !await Store.UpdateAsync(target);
+        }
+
+        var s = (await Store.AllAsync<Tbl_SalonSetting>()).FirstOrDefault();
+        var saved = false;
+        if (s is not null)
+        {
+            s.IsSingleLineMode = true;
+            s.ActiveLineSlug = SalonLines.SlugFor(target);
+            saved = await Store.UpdateAsync(s);
+        }
+
+        _isSingleLineMode = true;
+        _activeLineName = target.CategoryName;
+        _settingsMsg = Store.IsOnline && saved && !failed
+            ? $"✅ حالت تک‌لاینه با لاین «{target.CategoryName}» فعال شد؛ بقیه لاین‌ها غیرفعال شدند و سایت به‌روزرسانی می‌شود."
+            : $"⚠️ تغییرات به‌طور کامل ذخیره نشد: {Store.LastError ?? "سرویس در دسترس نیست"}";
     }
 
     private async Task SaveHours()

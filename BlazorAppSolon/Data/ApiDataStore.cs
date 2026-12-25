@@ -58,6 +58,38 @@ public class ApiDataStore : IDataStore
             _http.DefaultRequestHeaders.Authorization = new("Bearer", token);
     }
 
+    /// <summary>
+    /// پاسخ 400/409 یعنی سرور در دسترس است و قاعده‌ی کسب‌وکار را رد کرده (مثلاً تک‌لاینه با دو لاین فعال).
+    /// این حالت «آفلاین» نیست؛ تغییر نباید در حافظه‌ی محلی هم ذخیره شود. پیام فارسی سرور در LastError قرار می‌گیرد.
+    /// </summary>
+    private async Task<bool> RefuseByServerAsync(HttpResponseMessage res)
+    {
+        if (res.StatusCode != HttpStatusCode.BadRequest && res.StatusCode != HttpStatusCode.Conflict)
+            return false;
+
+        _online = true;
+        string? message = null;
+        try
+        {
+            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+            if (doc.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in doc.RootElement.EnumerateObject())
+                {
+                    if (prop.Name.Equals("message", StringComparison.OrdinalIgnoreCase) && prop.Value.ValueKind == JsonValueKind.String)
+                    {
+                        message = prop.Value.GetString();
+                        break;
+                    }
+                }
+            }
+        }
+        catch { /* پاسخ غیر JSON */ }
+
+        LastError = message ?? "سرور تغییر را نپذیرفت";
+        return true;
+    }
+
     /// <summary>ثبت نتیجه‌ی پاسخ سرور روی پرچم آنلاین و پیام خطا</summary>
     private void NoteResponse(HttpResponseMessage res)
     {
@@ -187,6 +219,7 @@ public class ApiDataStore : IDataStore
             var res = await _http.PutAsJsonAsync($"{AuthService.ApiBase}/api/{Route<T>()}/{entity.Tc}", entity, JsonOptions);
             NoteResponse(res);
             if (res.IsSuccessStatusCode) return true;
+            if (await RefuseByServerAsync(res)) return false;
         }
         catch (Exception ex) { NoteException(ex); }
 

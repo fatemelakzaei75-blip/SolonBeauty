@@ -83,6 +83,8 @@ else
     private HashSet<string> _inactiveNames = new();
     private bool _inactive;
 
+    private List<ServicePage> _lines = new();
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -91,11 +93,14 @@ else
             _inactiveNames = ServiceBookability.InactiveNames(await Store.AllAsync<Tbl_SalonSerice>());
         }
         catch { _inactiveNames = new(); }
+
+        // فقط لاین‌های فعال سالن صفحه دارند؛ لاین غیرفعال/غیرفعال‌شده در تک‌لاینه «یافت نشد» است
+        _lines = (await SalonLines.LoadAsync(Store)).Lines;
     }
 
     protected override void OnParametersSet()
     {
-        _page = PortfolioCatalog.ServiceBySlug(Slug);
+        _page = _lines.FirstOrDefault(l => l.Slug.Equals(Slug, StringComparison.OrdinalIgnoreCase));
         _works = _page is null ? new() : PortfolioCatalog.ByService(Slug);
         _selected = null;
         _inactive = _page is not null && ServiceBookability.IsInactive(_inactiveNames, _page.Title);

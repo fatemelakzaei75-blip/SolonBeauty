@@ -102,6 +102,15 @@ public class SalonSettingService : BaseRepository<Tbl_SalonSetting>, ISalonSetti
     /// تمام فیلدهای قابل‌ویرایش از جمله «حالت تک‌لاینه»، «اسلاگ لاین فعال» و «نام لاتین» ذخیره می‌شوند.
     /// فیلدهای سیستمی (ID، Tc، تاریخ ثبت و وضعیت حذف) دست‌نخورده می‌مانند.
     /// </summary>
+    public async Task<string?> SingleLineViolationAsync(bool singleLine, CancellationToken ct = default)
+    {
+        if (!singleLine) return null;
+        var activeCount = await Db.Tbl_Category.CountAsync(c => c.IsActive && !c.IsDelete, ct);
+        return activeCount > 1
+            ? $"حالت تک‌لاینه فقط با یک لاین فعال سازگار است؛ اکنون {activeCount} لاین فعال دارید. از داشبورد ادمین «تک‌لاینه» را انتخاب کنید تا یک لاین را انتخاب کنید."
+            : null;
+    }
+
     public async Task<bool> UpdateEntityAsync(Guid tc, Tbl_SalonSetting model, CancellationToken ct = default)
     {
         var settings = await Set.FirstOrDefaultAsync(s => s.Tc == tc && !s.IsDelete, ct)

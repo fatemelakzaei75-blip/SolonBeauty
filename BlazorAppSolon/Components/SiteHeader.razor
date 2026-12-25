@@ -95,7 +95,7 @@
                     @if (_showCatMenu)
                     {
                         <div class="nav-dropdown-menu">
-                            @foreach (var cat in PortfolioCatalog.Services)
+                            @foreach (var cat in _lines)
                             {
                                 <a href="@($"services/{cat.Slug}")" class="dropdown-item" @onclick="@(() => _showCatMenu = false)">
                                     <span class="dropdown-bullet">◆</span>
@@ -201,7 +201,7 @@
             </NavLink>
 
             <div class="drawer-sublinks">
-                @foreach (var s in PortfolioCatalog.Services)
+                @foreach (var s in _lines)
                 {
                     <a href="@($"services/{s.Slug}")" class="drawer-sublink-item" @onclick="CloseMobileMenu">
                         <span>▪ @s.Title</span>
@@ -300,8 +300,13 @@
         catch (InvalidOperationException) { /* JS در دسترس نیست */ }
     }
 
+    private List<ServicePage> _lines = new();
+
     protected override async Task OnInitializedAsync()
     {
+        // منوی خدمات فقط لاین‌های فعال را نشان می‌دهد (در تک‌لاینه فقط یک لاین)
+        try { _lines = (await SalonLines.LoadAsync(Store)).Lines; } catch { }
+
         try
         {
             var settings = await Store.AllAsync<Tbl_SalonSetting>();

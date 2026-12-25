@@ -43,6 +43,6 @@
     {
         _nTbl_Like = await Store.CountAsync<Tbl_Like>();
         _allTbl_NewsDay = await Store.AllAsync<Tbl_NewsDay>();
-        _allTbl_SalonSerice = await Store.AllAsync<Tbl_SalonSerice>();
+        _allTbl_SalonSerice = SalonLines.BookableServices(await Store.AllAsync<Tbl_Category>(), await Store.AllAsync<Tbl_SalonSerice>());
     }
 }

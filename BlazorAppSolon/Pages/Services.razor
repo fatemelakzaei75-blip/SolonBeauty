@@ -13,13 +13,13 @@
     <LeafDeco Position="leaf-tr" />
     <div class="container">
         <BreadcrumbNav Items="_seo.Breadcrumbs" />
-        @if (_isSingleLineMode)
+        @if (_isSingleLineMode && _activeLine is not null)
         {
             <!-- ساختار سالن تک‌خدمتی: نمایش مستقیم خدمات و اطلاعات همان خدمت (بند ۳ سند) -->
             <div class="single-service-structure">
                 <div class="single-service-hero">
                     @{
-                        var activeSvc = PortfolioCatalog.ServiceBySlug(_activeLineSlug) ?? PortfolioCatalog.Services[0];
+                        var activeSvc = _activeLine;
                     }
                     <h2>لاین تخصصی سالن: @activeSvc.Title</h2>
                     <p class="single-service-intro">@activeSvc.Intro</p>
@@ -40,7 +40,7 @@
 
                 <h3 class="section-title" style="margin-top:2.5rem">نمونه‌کارهای ثبت‌شده این خدمت</h3>
                 <div class="single-line-works-grid">
-                    @foreach (var work in PortfolioCatalog.ByService(_activeLineSlug))
+                    @foreach (var work in PortfolioCatalog.ByService(_activeLine?.Slug ?? string.Empty))
                     {
                         <div class="work-showcase-card">
                             <div class="work-showcase-img">
@@ -87,7 +87,7 @@
             <div class="multi-service-structure">
                 <div class="filter-bar" style="justify-content:center; margin-bottom:2.5rem;">
                     <button class="chip @(_activeFilter == "all" ? "on" : "")" @onclick="@(() => _activeFilter = "all")">همه لاین‌ها</button>
-                    @foreach (var cat in PortfolioCatalog.Services)
+                    @foreach (var cat in _lines)
                     {
                         <button class="chip @(_activeFilter == cat.Slug ? "on" : "")" @onclick="@(() => _activeFilter = cat.Slug)">
                             @cat.Title
@@ -133,7 +133,8 @@
 
 @code {
     private bool _isSingleLineMode = false;
-    private string _activeLineSlug = "nail";
+    private List<ServicePage> _lines = new();
+    private ServicePage? _activeLine;
     private string _activeFilter = "all";
     private SeoMetadata _seo = new();
     private HashSet<string> _inactiveNames = new();
@@ -157,12 +158,10 @@
         {
             var settings = await Store.AllAsync<Tbl_SalonSetting>();
             s = settings.FirstOrDefault();
-            if (s is not null)
-            {
-                _isSingleLineMode = s.IsSingleLineMode;
-                if (!string.IsNullOrWhiteSpace(s.ActiveLineSlug))
-                    _activeLineSlug = s.ActiveLineSlug;
-            }
+            var snap = await SalonLines.LoadAsync(Store);
+            _isSingleLineMode = snap.SingleLine;
+            _lines = snap.Lines;
+            _activeLine = _lines.FirstOrDefault();
         }
         catch { }
 
@@ -177,7 +176,7 @@
 
     private IEnumerable<ServicePage> GetFilteredServices()
     {
-        if (_activeFilter == "all") return PortfolioCatalog.Services;
-        return PortfolioCatalog.Services.Where(s => s.Slug == _activeFilter);
+        if (_activeFilter == "all") return _lines;
+        return _lines.Where(s => s.Slug == _activeFilter);
     }
 }

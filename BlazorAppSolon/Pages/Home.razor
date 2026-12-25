@@ -58,7 +58,7 @@
                         <div class="quick-select-wrap">
                             <label>خدمت موردنظر:</label>
                             <select class="quick-select" @bind="_selectedServiceQuick">
-                                @foreach (var s in PortfolioCatalog.Services)
+                                @foreach (var s in _lines)
                                 {
                                     <option value="@s.Slug">@s.Title@(Inactive(s.Title) ? " (غیرفعال)" : "")</option>
                                 }
@@ -100,7 +100,7 @@
             </div>
 
             <div class="single-line-works-grid">
-                @foreach (var work in PortfolioCatalog.ByService(_activeLineSlug).Take(6))
+                @foreach (var work in PortfolioCatalog.ByService(_activeLine?.Slug ?? string.Empty).Take(6))
                 {
                         <div class="work-showcase-card">
                             <div class="work-showcase-img">
@@ -150,7 +150,7 @@
             </div>
 
             <div class="services-modern-grid">
-                @foreach (var s in PortfolioCatalog.Services)
+                @foreach (var s in _lines)
                 {
                     <a class="service-modern-card" href="@($"services/{s.Slug}")">
                         <div class="service-card-cover" style="background-image:url('@s.HeroImage');">
@@ -349,8 +349,9 @@
 @code {
     private Tbl_SalonSetting? _settings;
     private bool _isSingleLineMode = false;
-    private string _activeLineSlug = "nail";
-    private string _selectedServiceQuick = "nail";
+    private List<ServicePage> _lines = new();
+    private ServicePage? _activeLine;
+    private string _selectedServiceQuick = "";
     private int _currentSlide = 0;
     private string[] _heroImages = { "img/hero.jpg", "img/gallery-1.jpg", "img/gallery-2.jpg", "img/gallery-3.jpg" };
 
@@ -366,7 +367,7 @@
     private HashSet<string> _inactiveNames = new();
     private Dictionary<string, string[]> _tagMap = new();
     private bool Inactive(string? name) => ServiceBookability.IsInactive(_inactiveNames, name);
-    private bool QuickLineInactive() => Inactive(PortfolioCatalog.ServiceBySlug(_selectedServiceQuick)?.Title);
+    private bool QuickLineInactive() => Inactive(_lines.FirstOrDefault(l => l.Slug == _selectedServiceQuick)?.Title);
     private string[] TagsFor(PortfolioItem w)
         => _tagMap.TryGetValue(WorkCommunity.Normalize(w.Title), out var t) ? t : Array.Empty<string>();
 
@@ -382,10 +383,14 @@
 
             var settingsList = await Store.AllAsync<Tbl_SalonSetting>();
             _settings = settingsList.FirstOrDefault();
+            // لاین‌های فعال سالن (فقط یک لاین در حالت تک‌لاینه)
+            var lineSnap = await SalonLines.LoadAsync(Store);
+            _lines = lineSnap.Lines;
+            _activeLine = _lines.FirstOrDefault();
+            _selectedServiceQuick = _activeLine?.Slug ?? string.Empty;
             if (_settings is not null)
             {
-                _isSingleLineMode = _settings.IsSingleLineMode;
-                _activeLineSlug = string.IsNullOrWhiteSpace(_settings.ActiveLineSlug) ? "nail" : _settings.ActiveLineSlug;
+                _isSingleLineMode = lineSnap.SingleLine;
                 if (!string.IsNullOrWhiteSpace(_settings.HeroSliderImages))
                 {
                     _heroImages = _settings.HeroSliderImages.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

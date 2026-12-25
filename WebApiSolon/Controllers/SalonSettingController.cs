@@ -73,6 +73,12 @@ public class SalonSettingController : BaseApiController
             return BadRequest(ModelState);
         }
 
+        var lineError = await _settingService.SingleLineViolationAsync(model.IsSingleLineMode, ct);
+        if (lineError is not null)
+        {
+            return BadRequest(new { Success = false, Message = lineError });
+        }
+
         var ok = await _settingService.UpdateEntityAsync(tc, model, ct);
         if (!ok)
         {
@@ -95,6 +101,12 @@ public class SalonSettingController : BaseApiController
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);
+        }
+
+        var lineError = await _settingService.SingleLineViolationAsync(model.IsSingleLineMode, ct);
+        if (lineError is not null)
+        {
+            return BadRequest(new { Success = false, Message = lineError });
         }
 
         var ok = await _settingService.UpdateEntityAsync(model.Tc, model, ct);

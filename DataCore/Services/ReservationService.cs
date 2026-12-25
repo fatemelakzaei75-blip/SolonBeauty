@@ -166,6 +166,11 @@ public class ReservationService : BaseRepository<Tbl_Reservation>, IReservationS
                 return (false, "این خدمت موقتاً غیرفعال است و در حال حاضر قابل رزرو نیست.");
             if (!match.IsActive)
                 return (false, "این خدمت غیرفعال است و قابل رزرو نیست.");
+
+            // لاین (دسته‌بندی) غیرفعال یا خارج از لاین انتخاب‌شده قابل رزرو نیست
+            var line = Db.Tbl_Category.FirstOrDefault(c => c.Tc == match.CategoryTC && !c.IsDelete);
+            if (line is not null && !line.IsActive)
+                return (false, "این لاین خدماتی در حال حاضر غیرفعال است و قابل رزرو نیست.");
             return (true, null);
         }
         catch
