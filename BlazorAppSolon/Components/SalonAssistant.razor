@@ -1,0 +1,108 @@
+@using System.Net
+@using System.Net.Http.Json
+@using BlazorAppSolon.Auth
+@inject HttpClient Http
+
+<button type="button" class="sa-fab" aria-label="دستیار سالن"
+        @onclick="Toggle">
+    @(_open ? "×" : "💬")
+    <span class="sa-fab__text">@(_open ? "بستن" : "دستیار سالن")</span>
+</button>
+
+@if (_open)
+{
+    <section class="sa-panel" role="dialog" aria-label="دستیار سالن">
+        <header class="sa-panel__head">
+            <strong>دستیار سالن</strong>
+            <small>فقط اطلاعات عمومی سالن (خدمات، قیمت، ساعت کار، تماس)</small>
+        </header>
+
+        <div class="sa-panel__log" @ref="_logRef">
+            @foreach (var m in _messages)
+            {
+                <div class="sa-msg sa-msg--@(m.Role)">@m.Text</div>
+            }
+            @if (_busy)
+            {
+                <div class="sa-msg sa-msg--assistant sa-msg--typing">در حال پاسخ…</div>
+            }
+        </div>
+
+        <p class="sa-panel__notice">لطفاً شماره موبایل، کد ملی یا اطلاعات پرداخت وارد نکنید. برای رزرو از صفحه‌ی رزرو استفاده کنید.</p>
+
+        <form class="sa-panel__form" @onsubmit="SendAsync" @onsubmit:preventDefault>
+            <input type="text" maxlength="500" placeholder="سؤال خود را بنویسید…"
+                   @bind="_input" @bind:event="oninput" disabled="@_busy" />
+            <button type="submit" disabled="@(_busy || string.IsNullOrWhiteSpace(_input))">ارسال</button>
+        </form>
+    </section>
+}
+
+@code {
+    private sealed record Msg(string Role, string Text);
+
+    private readonly List<Msg> _messages = new()
+    {
+        new Msg("assistant", "سلام! درباره‌ی خدمات، قیمت‌ها، ساعت کار یا تماس با سالن می‌توانم کمک کنم.")
+    };
+
+    private bool _open;
+    private bool _busy;
+    private string _input = string.Empty;
+    private ElementReference _logRef;
+
+    private void Toggle() => _open = !_open;
+
+    private async Task SendAsync()
+    {
+        var text = (_input ?? string.Empty).Trim();
+        if (text.Length == 0 || _busy) return;
+
+        // تاریخچه‌ی کوتاه برای زمینه‌ی گفتگو (پیام اول خوش‌آمد حذف می‌شود)
+        var history = _messages.Skip(1).TakeLast(6)
+            .Select(m => new { role = m.Role, content = m.Text }).ToList();
+
+        _messages.Add(new Msg("user", text));
+        _input = string.Empty;
+        _busy = true;
+        StateHasChanged();
+
+        string answer;
+        try
+        {
+            using var res = await Http.PostAsJsonAsync(
+                $"{AuthService.ApiBase}/api/assistant/chat",
+                new { message = text, history });
+
+            if (res.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                answer = "تعداد پیام‌ها زیاد است. کمی بعد دوباره تلاش کنید.";
+            }
+            else if (res.IsSuccessStatusCode)
+            {
+                var body = await res.Content.ReadFromJsonAsync<ChatReply>();
+                answer = string.IsNullOrWhiteSpace(body?.Answer)
+                    ? "پاسخی دریافت نشد. لطفاً با سالن تماس بگیرید."
+                    : body!.Answer;
+            }
+            else
+            {
+                answer = "در حال حاضر پاسخ داده نمی‌شود. لطفاً بعداً دوباره تلاش کنید یا با سالن تماس بگیرید.";
+            }
+        }
+        catch
+        {
+            answer = "ارتباط با سرور برقرار نشد. لطفاً بعداً دوباره تلاش کنید.";
+        }
+
+        _messages.Add(new Msg("assistant", answer));
+        _busy = false;
+        StateHasChanged();
+    }
+
+    private sealed class ChatReply
+    {
+        public string Answer { get; set; } = string.Empty;
+        public string Mode { get; set; } = string.Empty;
+    }
+}

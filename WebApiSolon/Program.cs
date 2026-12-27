@@ -36,6 +36,10 @@ builder.Services.AddScoped<IFileStorageService, FileStorageService>();
 // ثبت تمام سرویس‌های لایه DataCore
 builder.Services.AddDataCoreServices();
 
+// ---------- دستیار فقط‌خواندنی سایت (مرحله ۱) ----------
+builder.Services.AddHttpClient("assistant");
+builder.Services.AddScoped<WebApiSolon.Services.SalonAssistantService>();
+
 // ---------- احراز هویت امنیتی JWT ----------
 var jwtSection = builder.Configuration.GetSection("Jwt");
 
