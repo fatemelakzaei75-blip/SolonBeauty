@@ -1,7 +1,9 @@
 @using System.Net
+@using Microsoft.AspNetCore.Components.WebAssembly.Hosting
 @using System.Net.Http.Json
 @using BlazorAppSolon.Auth
 @inject HttpClient Http
+@inject IWebAssemblyHostEnvironment HostEnv
 
 <button type="button" class="sa-fab" aria-label="دستیار سالن"
         @onclick="Toggle">
@@ -88,11 +90,22 @@
             else
             {
                 answer = "در حال حاضر پاسخ داده نمی‌شود. لطفاً بعداً دوباره تلاش کنید یا با سالن تماس بگیرید.";
+                if (HostEnv.Environment == "Development")
+                {
+                    // فقط در توسعه: کد HTTP و ابتدای متن خطا برای عیب‌یابی
+                    var raw = await res.Content.ReadAsStringAsync();
+                    if (raw.Length > 300) raw = raw[..300];
+                    answer += $"\n[توسعه] HTTP {(int)res.StatusCode}: {raw}";
+                }
             }
         }
-        catch
+        catch (Exception ex)
         {
             answer = "ارتباط با سرور برقرار نشد. لطفاً بعداً دوباره تلاش کنید.";
+            if (HostEnv.Environment == "Development")
+            {
+                answer += $"\n[توسعه] {ex.GetType().Name}: {ex.Message}";
+            }
         }
 
         _messages.Add(new Msg("assistant", answer));
