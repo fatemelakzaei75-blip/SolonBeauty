@@ -16,7 +16,7 @@
 
         <div class="filter-bar" style="margin-top:1.5rem;">
             <button class="chip @(_filter == "" ? "on" : "")" @onclick='() => _filter = ""'>همه</button>
-            @foreach (var s in _lines)
+            @foreach (var s in PortfolioCatalog.Services)
             {
                 <button class="chip @(_filter == s.Slug ? "on" : "")" @onclick="() => _filter = s.Slug">@s.Title</button>
             }
@@ -45,11 +45,8 @@
     private PortfolioItem? _selected;
     private SeoMetadata _seo = new();
 
-    private List<ServicePage> _lines = new();
-
     protected override async Task OnInitializedAsync()
     {
-        try { _lines = (await SalonLines.LoadAsync(Store)).Lines; } catch { }
         string? salonName = null;
         try { salonName = (await Store.AllAsync<Tbl_SalonSetting>()).FirstOrDefault()?.SalonName; } catch { }
         var name = salonName ?? "سالن زیبایی حدیث";
@@ -63,6 +60,5 @@
     }
 
     private List<PortfolioItem> Items
-        => (string.IsNullOrEmpty(_filter) ? PortfolioCatalog.All() : PortfolioCatalog.ByService(_filter))
-            .Where(i => _lines.Any(l => l.Slug == i.ServiceSlug)).ToList();
+        => string.IsNullOrEmpty(_filter) ? PortfolioCatalog.All() : PortfolioCatalog.ByService(_filter);
 }
