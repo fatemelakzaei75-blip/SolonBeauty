@@ -50,3 +50,27 @@ CRUD کامل برای ۱۶ موجودیت: سالن، دسته بندی، خد�
 ## طراحی
 رابط کاربری بر اساس بریف طراحی «Hadis Beauty» پیاده شده است: چیدمان RTL، پالت بژ/مشکی/قرمز،
 تایپوگرافی سریف برای برند، هدر دو ردیفه، هیرو قوسی، گرید خدمات با آیکون های خطی، بخش CTA و فوتر تیره.
+
+## پورت‌های ثابت (توسعه محلی)
+
+| سرویس | آدرس | تنظیم در سورس |
+|---|---|---|
+| API (HTTPS) | `https://localhost:7182` | `WebApiSolon/Properties/launchSettings.json` |
+| API (HTTP) | `http://localhost:5187` | `WebApiSolon/Properties/launchSettings.json` |
+| سایت Blazor (HTTP) | `http://localhost:5142` | `BlazorAppSolon/Properties/launchSettings.json` |
+| سایت Blazor (HTTPS) | `https://localhost:7216` | `BlazorAppSolon/Properties/launchSettings.json` |
+
+سایت از `BlazorAppSolon/wwwroot/appsettings.json` با کلید `ApiBaseUrl` به API وصل می‌شود (پیش‌فرض `https://localhost:7182`).
+
+برای اعتماد به گواهی HTTPS محلی، یک بار اجرا کنید:
+
+```
+dotnet dev-certs https --trust
+```
+
+اجرای API با پروفایل HTTPS:
+
+```
+cd WebApiSolon
+dotnet run --launch-profile https
+```
