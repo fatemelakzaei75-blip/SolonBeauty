@@ -38,6 +38,13 @@ builder.Services.AddDataCoreServices();
 
 // ---------- احراز هویت امنیتی JWT ----------
 var jwtSection = builder.Configuration.GetSection("Jwt");
+
+// کلید JWT نباید در فایل تنظیمات باشد؛ از متغیر محیطی Jwt__Key یا user-secrets خوانده می‌شود
+if (string.IsNullOrWhiteSpace(jwtSection["Key"]) || jwtSection["Key"]!.Length < 32)
+{
+    throw new InvalidOperationException(
+        "کلید JWT تنظیم نشده است. مقدار Jwt__Key را با حداقل ۳۲ کاراکتر در متغیر محیطی یا user-secrets بگذارید.");
+}
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {

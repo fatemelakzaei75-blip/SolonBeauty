@@ -297,74 +297,12 @@ public class AuthController : BaseApiController
     public ActionResult<LoginResponse> LoginWithPassword(
         [FromBody] LoginPasswordRequest request)
     {
-        request.MobileNumber =
-            DigitHelper.Normalize(request.MobileNumber);
-
-        if (!IsValidMobile(request.MobileNumber) ||
-            string.IsNullOrWhiteSpace(request.Password))
+        // ورود با رمز عبور ثابت حذف شد (رمزهای ثابت امنیتی).
+        // ورود فقط با کد پیامکی از طریق /api/auth/send-code و /api/auth/login انجام می‌شود.
+        return Unauthorized(new
         {
-            return BadRequest(new
-            {
-                Success = false,
-                Message = "شماره همراه یا کلمه عبور نامعتبر است."
-            });
-        }
-
-        if (request.Password != "123456" &&
-            request.Password != "Admin@123456")
-        {
-            return Unauthorized(new
-            {
-                Success = false,
-                Message =
-                    "کلمه عبور وارد شده نادرست است."
-            });
-        }
-
-        if (!DemoUsers.TryGetValue(
-                request.MobileNumber,
-                out var demo))
-        {
-            var customerTc = Guid.NewGuid();
-
-            var roles =
-                new List<string> { "Customer" };
-
-            var (token, expires) =
-                _jwtTokenService.CreateToken(
-                    customerTc,
-                    $"کاربر {request.MobileNumber[^4..]}",
-                    request.MobileNumber,
-                    roles);
-
-            return Ok(new LoginResponse
-            {
-                Token = token,
-                ExpiresAt = expires,
-                DisplayName =
-                    $"کاربر {request.MobileNumber[^4..]}",
-                MobileNumber =
-                    request.MobileNumber,
-                Tc = customerTc,
-                Roles = roles
-            });
-        }
-
-        var (demoToken, demoExpires) =
-            _jwtTokenService.CreateToken(
-                Guid.NewGuid(),
-                demo.Name,
-                request.MobileNumber,
-                new List<string> { demo.Role });
-
-        return Ok(new LoginResponse
-        {
-            Token = demoToken,
-            ExpiresAt = demoExpires,
-            DisplayName = demo.Name,
-            MobileNumber = request.MobileNumber,
-            Tc = Guid.NewGuid(),
-            Roles = new List<string> { demo.Role }
+            Success = false,
+            Message = "ورود با رمز عبور غیرفعال است. لطفاً با کد پیامکی وارد شوید."
         });
     }
 

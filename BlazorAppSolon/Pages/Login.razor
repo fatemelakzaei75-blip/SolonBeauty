@@ -56,21 +56,6 @@
 
         <p class="lg-shell__foot">© سالن زیبایی حدیث — همه حقوق محفوظ است.</p>
 
-        @if (ShowDevTools)
-        {
-            @* فقط در بیلد توسعه. چرا: بررسی سه نقش پنل باید سریع باشد و
-               تایپ کردن شماره و کد هر بار وقت می‌گیرد؛ در نسخه انتشار
-               این بلوک اصلاً کامپایل نمی‌شود. *@
-            <div class="lg-dev">
-                <span class="lg-dev__label">حساب‌های آزمایشی (فقط بیلد توسعه)</span>
-                <button type="button" class="lg-dev__chip" disabled="@_busy"
-                        @onclick="@(() => QuickLoginAsync("09120000003"))">مشتری</button>
-                <button type="button" class="lg-dev__chip" disabled="@_busy"
-                        @onclick="@(() => QuickLoginAsync("09120000002"))">پرسنل</button>
-                <button type="button" class="lg-dev__chip" disabled="@_busy"
-                        @onclick="@(() => QuickLoginAsync("09120000001"))">مدیر سالن</button>
-            </div>
-        }
     </div>
 
     @* برگ بازیابی رمز: در موبایل برگ پایین، در دسکتاپ پنجره میانی *@
@@ -121,12 +106,6 @@
     /// <summary>پارامتر آدرس: صفحه‌ای که کاربر می‌خواست باز کند.</summary>
     [SupplyParameterFromQuery(Name = "returnUrl")]
     public string? ReturnUrl { get; set; }
-
-#if DEBUG
-    private const bool ShowDevTools = true;
-#else
-    private const bool ShowDevTools = false;
-#endif
 
     protected override async Task OnInitializedAsync()
     {
@@ -328,29 +307,6 @@
         _messageKind = "ok";
         _message = msg;
         _sheetOpen = false;
-    }
-
-    // ==================== ورود سریع محیط توسعه ====================
-
-    private async Task QuickLoginAsync(string mobile)
-    {
-        _mobile = mobile;
-        _code = AuthService.DevCode;
-        _step = "otp";
-        _mobileError = _codeError = null;
-
-        // ورود سریع (بیلد توسعه): ابتدا با رمز نمونه‌ی سرور، توکن واقعی گرفته می‌شود
-        // تا تغییرات ادمین واقعاً در دیتابیس ذخیره شود؛ اگر سرور در دسترس نبود، حالت نمونه‌ی محلی
-        _busy = true;
-        var (ok, _, user) = await Auth.LoginWithPasswordAsync(mobile, "123456");
-        _busy = false;
-        if (ok && user is not null)
-        {
-            Nav.NavigateTo(ResolveTarget(user.Roles.FirstOrDefault() ?? AppRoles.Customer));
-            return;
-        }
-
-        await SubmitOtpAsync();
     }
 
     // ==================== مقصد پس از ورود ====================
